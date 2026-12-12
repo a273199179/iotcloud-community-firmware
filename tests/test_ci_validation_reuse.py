@@ -261,7 +261,7 @@ class ValidationReuseTests(unittest.TestCase):
                         r'(.*?)(?=^      - |\Z)', jobs['esp'], re.M | re.S)
         self.assertIsNotNone(ota)
         self.assertIn("        if: matrix.variant == 'full'", ota[1])
-        self.assertIn('        variant: [full, hub, g3]', jobs['esp'])
+        self.assertIn('        variant: [full, hub, g1, g3]', jobs['esp'])
 
     def assert_release_scheduling(self, text):
         """Guard the real YAML condition; do not emulate GitHub's scheduler."""
