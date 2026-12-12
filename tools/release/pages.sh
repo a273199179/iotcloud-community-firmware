@@ -53,6 +53,19 @@ if [[ "$mode" != build ]]; then
  gh api --paginate 'repos/phicomm-io/iotcloud-community-firmware/releases?per_page=100' \
   --jq '.[] | select(.published_at and (.draft | not)) | [.tag_name, .published_at] | @tsv' > "$PHICOMM_PAGES_RELEASE_DATES"
 fi
+if [[ "$mode" != build && "${PHICOMM_PAGES_INCLUDE_CANDIDATES:-}" == 1 ]]; then
+ # Mi Home files are uploaded separately after the initial Beta publication.
+ gh api --paginate 'repos/phicomm-io/iotcloud-community-firmware/releases?per_page=100' --jq '
+   .[] | select(.prerelease and (.draft | not)) |
+   select(any(.assets[]; .name == "SHA256SUMS-mi-home-bin")) |
+   {tag: .tag_name, assets: [.assets[] | select(.name | test("^daikin_BRY88(AA151K|AB151K|BBA15G)-mi-home[.](all|raw|signed)[.]bin$")) |
+     select((.digest // "") | test("^sha256:[a-f0-9]{64}$")) |
+     {key: .name, value: {size: .size, sha256: (.digest | ltrimstr("sha256:"))}}] | from_entries} |
+   select(.assets | length == 9) | @json' > "$target/mi-home.jsonl"
+ if [[ -s "$target/mi-home.jsonl" ]]; then
+  head -n 1 "$target/mi-home.jsonl" > site/mi-home-downloads.json
+ fi
+fi
 python3 tests/test_site_docs.py
 python3 site/build.py build/pages --archive "$target/archive" --formal
 if [[ "$mode" == build ]]; then
