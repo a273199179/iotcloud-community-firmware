@@ -31,8 +31,11 @@ GROUPS = [
         ('tc1-automation', 'TC1 自动化、联动与远程显示', 'M1 显示 power 字段与开发版功率规则', 'TC1-自动化与远程显示'),
         ('tc1-features', 'TC1 特色功能', '六路命名、总功率计量、自定义按键与童锁', 'TC1-特色功能'),
     ]),
+    ('daikin-g1', '大金空气质量检测（G1）', [
+        ('daikin-g1-guide', '大金空气质量检测（G1）', 'BRY88AA151K 串口安装、配网与 VOC 等级', 'DAIKIN-G1-功能与安装'),
+    ]),
     ('daikin', '大金空气质量检测（G2）', [
-        ('daikin-guide', '大金空气质量检测（G2）', 'G2 BRY88AB151K 安装与使用；G1 适配尚未确认', 'DAIKIN-功能与安装'),
+        ('daikin-guide', '大金空气质量检测（G2）', 'G2 BRY88AB151K 安装与使用', 'DAIKIN-功能与安装'),
         ('daikin-stock-ota', 'DAIKIN 原厂 OTA 安装', 'BRY88AB151K：按键触发、配套发送器与实机迁移', 'DAIKIN-原厂OTA'),
         ('daikin-automation', 'DAIKIN 自动化、联动与远程显示', 'A1 传感器来源、M1 字段选择与中枢职责', 'DAIKIN-自动化与远程显示'),
     ]),
@@ -69,7 +72,7 @@ GROUPS = [
     ]),
 ]
 
-GROUPS.sort(key=lambda group: ['tc1', 'm1', 'a1', 's30', 'daikin', 'daikin-g3', 'common', 'dev'].index(group[0]))
+GROUPS.sort(key=lambda group: ['tc1', 'm1', 'a1', 's30', 'daikin-g1', 'daikin', 'daikin-g3', 'common', 'dev'].index(group[0]))
 
 # Product documentation uses the same sections on the home page and sidebar.
 # Each entry is (slug, Chinese anchor, English anchor, Chinese label, English label).
@@ -118,6 +121,13 @@ for device, install in {
         ('features', '特色功能', 'Device features', features),
     ]
 
+DEVICE_SECTIONS['daikin-g1'] = [
+    ('install', '刷机', 'Flashing', [
+        ('daikin-g1-guide', '串口安装', 'serial-installation', '串口安装', 'Serial installation'),
+        ('daikin-g1-guide', '更新与恢复', 'updates-and-recovery', '更新与恢复', 'Updates and recovery')]),
+    ('common', '常见功能', 'Common functions', [
+        ('daikin-g1-guide', '配网与读数', 'setup-and-readings', '配网与 VOC 等级', 'Wi-Fi setup and VOC levels')]),
+]
 DEVICE_SECTIONS['daikin-g3'] = [
     ('install', '刷机', 'Flashing', [
         ('daikin-g3-flash', '原厂免拆安装-esp32', 'wireless-esp32-installation', '原厂免拆安装 ESP32', 'Stock wireless ESP32 installation'),
@@ -174,7 +184,8 @@ EN_TITLES = {
  'tc1-no-disassembly': ('OTA internals and custom images', 'Factory OTA, image packing and alternative network topologies'),
  'tc1-no-disassembly-ethernet-wifi-ap': ('Illustrated OTA installation', 'Ethernet, Wi-Fi and an AP: downloads and OS-specific instructions'),
  'm1-guide': ('M1 operation', 'Readings, brightness, icons and recovery'),
- 'daikin-guide': ('Daikin air quality monitor (G2)', 'G2 BRY88AB151K installation and use; G1 compatibility is unconfirmed'),
+ 'daikin-g1-guide': ('Daikin air quality monitor (G1)', 'BRY88AA151K serial installation, setup and VOC levels'),
+ 'daikin-guide': ('Daikin air quality monitor (G2)', 'G2 BRY88AB151K installation and use'),
  'a1-guide': ('A1 operation', 'Fan, ring, night mode and automation'),
  's30-flash': ('S30M-V1B network and serial installation', 'Stock network OTA, UART test points, backups and application images'),
  's30-guide': ('S30M-V1B common functions', 'Wi-Fi setup, daily use, updates and recovery'),
@@ -194,7 +205,7 @@ EN_TITLES = {
  'release-log': ('Release Log', 'Release history and upgrade comparisons'),
 }
 EN_GROUP_NAMES = {'m1': 'M1 air quality monitor', 'a1': 'A1 air purifier',
-                  'tc1': 'TC1 power strip', 'daikin': 'Daikin air quality monitor (G2)', 'daikin-g3': 'Daikin air quality monitor (3rd generation)',
+                  'tc1': 'TC1 power strip', 'daikin-g1': 'Daikin air quality monitor (G1)', 'daikin': 'Daikin air quality monitor (G2)', 'daikin-g3': 'Daikin air quality monitor (3rd generation)',
                   's30': 'S30M-V1B metering socket', 'common': 'Shared setup and troubleshooting', 'dev': 'Development and maintenance'}
 EN_GROUPS = [(gid, EN_GROUP_NAMES[gid], [
     (slug, *EN_TITLES[slug], 'EN-' + slug) for slug, _, _, _ in items

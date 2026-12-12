@@ -14,6 +14,7 @@ class LocalControlPriority(unittest.TestCase):
   local=function(ROOT/'src/main.cpp','static void pollLocalControls(uint32_t now){')
   home=function(ROOT/'src/home.inc','static bool homeAwaitControl(){')+'\n'+function(ROOT/'src/home.inc','static bool homeControl(size_t device,')
   source=r'''
+#include "board.h"
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -58,5 +59,5 @@ int main(){
 '''
   with tempfile.TemporaryDirectory() as directory:
    temp=Path(directory);(temp/'local.cpp').write_text(source)
-   subprocess.run(['c++','-std=c++11','-Wall','-Wextra','-Werror','-fsanitize=address,undefined','-fno-pie','-no-pie',str(temp/'local.cpp'),'-o',str(temp/'local')],check=True)
+   subprocess.run(['c++','-I'+str(ROOT/'include'),'-std=c++11','-Wall','-Wextra','-Werror','-fsanitize=address,undefined','-fno-pie','-no-pie',str(temp/'local.cpp'),'-o',str(temp/'local')],check=True)
    subprocess.run([str(temp/'local')],check=True,timeout=10)

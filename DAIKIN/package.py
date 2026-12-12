@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the universal ESP32 image; factory images are flashed at address 0."""
+"""Package the board-specific ESP32 image; factory images are flashed at address 0."""
 import hashlib
 import json
 import os
@@ -14,14 +14,15 @@ root = project.parent
 sys.path.insert(0, str(root / 'tools/release'))
 from products import asset_stem
 variant = os.environ.get('PHICOMM_FIRMWARE_VARIANT', 'full')
-if variant not in ('full', 'hub', 'g3', 'mi-home', 'g3-mi-home'):
+if variant not in ('full', 'hub', 'g1', 'g1-mi-home', 'g3', 'mi-home', 'g3-mi-home'):
     raise ValueError(f'Unsupported DAIKIN variant: {variant}')
 g3 = variant in ('g3', 'g3-mi-home')
-mi_home = variant in ('mi-home', 'g3-mi-home')
-model = 'bry88bba15g' if g3 else 'daikin'
+g1 = variant in ('g1', 'g1-mi-home')
+mi_home = variant.endswith('mi-home')
+model = 'bry88bba15g' if g3 else 'bry88aa151k' if g1 else 'daikin'
 variant = 'hub' if variant == 'hub' else 'full'
 stem = asset_stem(model, variant)
-build_name = 'daikin-g3' if g3 else 'daikin-hub' if variant == 'hub' else 'daikin'
+build_name = 'daikin-g3' if g3 else 'daikin-g1' if g1 else 'daikin-hub' if variant == 'hub' else 'daikin'
 if mi_home:
     stem += '-mi-home'
     build_name += '-mi-home'
@@ -32,15 +33,15 @@ for pattern in ('daikin-*.bin', 'phicomm_daikin*.bin', stem + '*.bin'):
 core = Path(os.environ.get('PLATFORMIO_CORE_DIR', Path.home() / '.platformio'))
 tool = core / 'packages/tool-esptoolpy/esptool.py'
 framework = core / 'packages/framework-arduinoespressif32'
-manifest = {'hardware_model':'BRY88BBA15G' if g3 else 'BRY88AX151K','flash_size':8388608 if g3 else 4194304,'factory_offset':0,'firmware_variant':variant,'variants':{}}
+manifest = {'hardware_model':'BRY88BBA15G' if g3 else 'BRY88AA151K' if g1 else 'BRY88AB151K','flash_size':8388608 if g3 else 4194304,'factory_offset':0,'firmware_variant':variant,'variants':{}}
 for sensor_variant in ('auto',):
-    name = 'bry88bba15g' if g3 else 'bry88ab-hub' if variant == 'hub' else 'bry88ab'
+    name = 'bry88bba15g' if g3 else 'bry88aa' if g1 else 'bry88ab-hub' if variant == 'hub' else 'bry88ab'
     if mi_home:
         name += '-mi-home'
     build_dir = project / os.environ.get('PLATFORMIO_BUILD_DIR', '.pio/build')
     build = build_dir / name
     app = (build / 'firmware.bin').read_bytes()
-    target = (b'BRY88BBA15G' if g3 else b'BRY88AB151K').ljust(32,b'\0')
+    target = manifest['hardware_model'].encode().ljust(32,b'\0')
     if (len(app) < 352 or app[0] != 0xe9 or
             struct.unpack_from('<I', app, 32)[0] != 0xabcd5432 or app[288:320] != target):
         raise RuntimeError('Missing or misplaced OTA model descriptor: ' + name)

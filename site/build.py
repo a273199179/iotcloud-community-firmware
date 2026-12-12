@@ -26,12 +26,13 @@ from seo import EN_INDEX_TITLE, EN_INDEX_DESCRIPTION, guide_metadata, metadata, 
 EXTENSIONS = ['tables', 'fenced_code', 'attr_list', 'toc']
 SITE_NAME = 'OpenIoT'
 DOWNLOAD_MODELS = {'tc1': 'tc1', 'm1': 'm1', 'a1': 'a1', 's30': 's30',
-                   'daikin': 'daikin', 'daikin-g3': 'bry88bba15g'}
+                   'daikin-g1': 'bry88aa151k', 'daikin': 'daikin', 'daikin-g3': 'bry88bba15g'}
 DEVICE_GUIDES = {
     'tc1': ('TC1', '智能排插 · A1 硬件版', 'Power strip · A1 hardware', 'tc1-no-disassembly-ethernet-wifi-ap', 'tc1-guide'),
     'm1': ('M1', '空气检测仪', 'Air quality monitor', 'm1-no-disassembly', 'm1-guide'),
     'a1': ('A1', '空气净化器', 'Air purifier', 'a1-no-disassembly', 'a1-guide'),
     's30': ('S30', '智能插座 · S30M-V1B', 'Smart socket · S30M-V1B', 's30-flash', 's30-guide'),
+    'daikin-g1': ('G1', '空气检测仪 · BRY88AA151K', 'Air quality monitor · BRY88AA151K', 'daikin-g1-guide', 'daikin-g1-guide'),
     'daikin': ('G2', '空气检测仪 · BRY88AB151K', 'Air quality monitor · BRY88AB151K', 'daikin-stock-ota', 'daikin-guide'),
     'daikin-g3': ('G3', '带屏空气检测仪 · BRY88BBA15G', 'Display monitor · BRY88BBA15G', 'daikin-g3-flash', 'daikin-g3-guide'),
 }
@@ -72,8 +73,11 @@ def directory_cards(base, language, section):
         use_label = ('使用', 'Use')[english] if section == 'home' else ('使用指南', 'User guide')[english]
         download_label = {'home': ('下载 →', 'Download →'), 'downloads': ('查看固件 →', 'View firmware →'),
                           'docs': ('固件下载 ↗', 'Firmware downloads ↗')}[section][english]
-        use_link = f'<a href="{guides}{usage}.html">{use_label}</a>' if section != 'downloads' else ''
-        if section == 'home':
+        usage_link = usage + '.html'
+        if group == 'daikin-g1':
+            usage_link += '#setup-and-readings' if english else '#配网与读数'
+        use_link = f'<a href="{guides}{usage_link}">{use_label}</a>' if section != 'downloads' else ''
+        if section == 'home' and group != 'daikin-g1':
             use_link += f'<a href="{demo_url(base, group)}">{"Demo" if english else "演示"}</a>'
             if group == 'daikin-g3':
                 screen = base + 'dakin_lvgl/' + ('?lang=en' if english else '')
@@ -352,9 +356,9 @@ def stock_backups(language, guide_base, only_model=None):
     catalog = json.loads((assets / 'assets/firmware/stock/manifest.json').read_text())
     if catalog['schema'] != 1:
         raise ValueError('Unsupported stock backup manifest')
-    groups = {key: [] for key in ('tc1', 'm1', 'a1', 's30', 'daikin', 'bry88bba15g')}
+    groups = {key: [] for key in ('tc1', 'm1', 'a1', 's30', 'bry88aa151k', 'daikin', 'bry88bba15g')}
     names = {'tc1': 'TC1 A1', 'm1': 'M1', 'a1': 'A1', 's30': 'S30M-V1B / S30M_V1B',
-             'daikin': 'DAIKIN G1 / G2', 'bry88bba15g': 'DAIKIN G3'}
+             'bry88aa151k': 'DAIKIN G1', 'daikin': 'DAIKIN G2', 'bry88bba15g': 'DAIKIN G3'}
     seen = set()
     for entry in catalog['files']:
         if only_model and entry['model'] != only_model:
@@ -384,6 +388,8 @@ def stock_backups(language, guide_base, only_model=None):
 
 
 def device_art(group):
+    if group == 'daikin-g1':
+        group = 'daikin'
     svg = (HERE / 'illustrations' / f'{group}.svg').read_text()
     return f'<div class="art">{svg}</div>'
 
@@ -400,7 +406,12 @@ def mi_home(group, language, guides):
     tag = data['tag']
     release = PUBLIC_LINKS['FIRMWARE_URL'] + '/releases/'
     download = f'{release}download/{tag}/'
-    product = 'BRY88AX151K' if group == 'daikin' else 'BRY88BBA15G'
+    product = 'BRY88AB151K' if group == 'daikin' else DOWNLOAD_MODELS[group].upper()
+    if f'daikin_{product}-mi-home.signed.bin' not in data['assets']:
+        if group == 'daikin-g1':
+            return ''
+        if group == 'daikin':
+            product = 'BRY88AX151K'
     english = language == 'en'
     def t(zh, en):
         return en if english else zh
@@ -447,11 +458,14 @@ def render_download(group, title, language, native):
     if resource:
         partial = HERE / f'download-{resource}{"-en" if english else ""}.html'
         extras = expand_public_links(partial.read_text().replace('{{GUIDES}}', guides))
-    if group in ('daikin', 'daikin-g3'):
+    if group.startswith('daikin'):
         extras += mi_home(group, language, guides)
     stock = stock_backups(language, base + 'guides/', model)
-    short_names = ('TC1', 'M1', 'A1', 'S30', t('大金 G2', 'Daikin G2'), t('大金 G3', 'Daikin G3'))
+    short_names = ('TC1', 'M1', 'A1', 'S30', t('大金 G1', 'Daikin G1'), t('大金 G2', 'Daikin G2'), t('大金 G3', 'Daikin G3'))
     _, zh, en, install, usage = DEVICE_GUIDES[group]
+    usage_link = usage + '.html'
+    if group == 'daikin-g1':
+        usage_link += t('#配网与读数', '#setup-and-readings')
     product = en if english else zh
     short_name = short_names[list(DOWNLOAD_MODELS).index(group)]
     heading = t(f'{short_name} 固件下载', f'{short_name} firmware downloads')
@@ -466,6 +480,7 @@ def render_download(group, title, language, native):
         'm1': t('联网模块和传感器主控分别升级。', 'The Wi-Fi module and sensor controller update separately.'),
         'a1': t('接了外部新风风机才需要选择新风版。', 'Choose a fresh-air variant for an external fresh-air fan.'),
         's30': t('先核对铭牌 S30M-V1B。', 'Verify the S30M-V1B model label.'),
+        'daikin-g1': t('仅适用 BRY88AA151K。实验版首次安装使用串口。', 'BRY88AA151K only. Use a serial connection for the first experimental installation.'),
         'daikin': t('核对 G2 铭牌 BRY88AB151K。', 'Verify the G2 model label BRY88AB151K.'),
         'daikin-g3': t('联网固件和屏幕固件分别选，安装顺序见指南。', 'Select network and screen firmware separately. Follow the guide for the installation order.'),
     }[group]
@@ -504,7 +519,7 @@ def render_download(group, title, language, native):
 <aside class="download-sidebar">
 <section class="panel"><h2>{t('下载前确认', 'Before downloading')}</h2><p>{compatibility}</p>
 <ul><li><a href="{guides}{install}.html">{t('安装指南', 'Installation guide')} →</a></li>
-<li><a href="{guides}{usage}.html">{t('使用文档', 'User guides')} →</a></li>{transition}</ul></section>
+<li><a href="{guides}{usage_link}">{t('使用文档', 'User guides')} →</a></li>{transition}</ul></section>
 <section class="panel"><h2>{t('发布记录', 'Release history')}</h2><ul><li><a href="{notes}">{t('更新动态', 'Updates')} →</a></li>
 <li><a id="stable-release-link" href="{PUBLIC_LINKS['FIRMWARE_URL']}/releases">{t('正式版 GitHub 发布', 'Stable release on GitHub')} ↗</a></li></ul></section>
 </aside></div>

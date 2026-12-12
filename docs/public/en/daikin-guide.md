@@ -1,16 +1,16 @@
 # Daikin air quality monitor (G2)
 
-G1 has no formaldehyde expansion port; G2 adds it. G3 adds a display and uses separate firmware; see the [G3 guide](daikin-g3-guide). The default name `DAIKIN G1/G2` is historical; custom names are preserved. The `BRY88AX151K` download target is verified on G2 `BRY88AB151K`. G1 `BRY88AA151K` compatibility remains unconfirmed, so installation is not documented.
+Choose **BRY88AB151K** for G2. Older `BRY88AX151K` releases use the same AB image identity. Custom device names are preserved. See [G1](daikin-g1-guide) and [G3](daikin-g3-guide) for other boards.
 
-The verified G2 ESP32 / 4 MB Flash board uses BRY88AX151K firmware that detects PM2005 / PM2105 and the optional formaldehyde module. Its web interface shares M1 reading cards, comfort scales and linked-device information, with local access, IoTCloud and Home Assistant support.
+The verified G2 ESP32 / 4 MB Flash board uses BRY88AB151K firmware that detects PM2005 / PM2105 and the optional formaldehyde module. Its web interface shares M1 reading cards, comfort scales and linked-device information, with local access, IoTCloud and Home Assistant support.
 
 **Choose the latest compatible stable release for everyday use; RC builds are for beta testing.** See the [release notes](release-log.html) for availability, version requirements and cumulative changes.
 
 
 | Generation | Model | Current image compatibility |
 | --- | --- | --- |
-| G1 | BRY88AA151K | Compatibility unconfirmed; installation is not documented |
-| G2 | BRY88AB151K | Verified ESP32 / 4 MB board using the universal BRY88AX151K target |
+| G1 | BRY88AA151K | [Experimental serial build](daikin-g1-guide) |
+| G2 | BRY88AB151K | Verified ESP32 / 4 MB board |
 | G3 | BRY88BBA15G | Display-equipped; separate ESP32 and screen MCU images |
 
 See [stock backups](stock-backups#daikin-esp32-and-screen) for the original G2 UART backup and recovery formats.
@@ -47,8 +47,8 @@ The Wi-Fi lamp indicates system status: three long and three short pulses when u
 Choose a release that **explicitly includes DAIKIN** on the [downloads page](../../index.html#releases). Do not substitute another model's image when an older archive lists only Phicomm devices. Existing 0.9.x archives provide the full image only. v1.0.0 also provides a separate `hub` variant.
 
 1. Confirm the ESP32 / 4 MB Flash board and wiring, then back up the entire original Flash. Keep that backup private because it contains network credentials.
-2. Hold GPIO0 / BOOT0 low while powering on to enter the ESP32 bootloader. Use ESPTool to write `daikin_BRY88AX151K.all.bin` at **0x0**. Never upload the factory image through web OTA.
-3. Release BOOT0 and power cycle. Join `BRY88AX151K-AP-<last six MAC digits in uppercase>` (for example, `BRY88AX151K-AP-AABBCC`) and open `http://192.168.0.1/` to configure Wi-Fi. The hotspot uses the same name and address when reopened by the button or after a network failure.
+2. Hold GPIO0 / BOOT0 low while powering on to enter the ESP32 bootloader. Use ESPTool to write `daikin_BRY88AB151K.all.bin` at **0x0**. Never upload the factory image through web OTA.
+3. Release BOOT0 and power cycle. Join `BRY88AB151K-AP-<last six MAC digits in uppercase>` (for example, `BRY88AB151K-AP-AABBCC`) and open `http://192.168.0.1/` to configure Wi-Fi. The hotspot uses the same name and address when reopened by the button or after a network failure.
 4. Find the device IP in your router and check the local readings. Allow CO₂ to warm up; no formaldehyde card appears without its module.
 
 Use ESP32-compatible 3.3 V serial signals and avoid back-powering the device from a USB serial adapter. Review [Before flashing](flash-prep) if wiring is uncertain. A complete image or backup restore overwrites Flash; confirm the device and file first.
@@ -57,13 +57,13 @@ Use ESP32-compatible 3.3 V serial signals and avoid back-powering the device fro
 
 Historical releases may still use the `phicomm_daikin` prefix. Use the filenames listed on that release’s download page and in `SHA256SUMS`.
 
-Upload `daikin_BRY88AX151K.ota.bin.signed` from the firmware update page. The device verifies the project signature, target and image before installing; Wi-Fi and MQTT settings remain. RC6 supports online checks and downloads. If an older version lacks this entry, update with a local signed package first. G1/G2 do not use G3 screen, font or firmware files.
+Upload `daikin_BRY88AB151K.ota.bin.signed` from the firmware update page. The device verifies the project signature, target and image before installing; Wi-Fi and MQTT settings remain. RC6 supports online checks and downloads. If an older version lacks this entry, update with a local signed package first. G1/G2 do not use G3 screen, font or firmware files.
 
-An explicitly labelled unsigned recovery input accepts a trusted raw application image. Releases name it `daikin_BRY88AX151K.ota.bin.raw`; local builds use `daikin_BRY88AX151K.ota.bin`. If the web interface is unavailable, enter the BOOT0 bootloader again and restore the original backup or a complete image. See [Firmware updates](firmware-update).
+An explicitly labelled unsigned recovery input accepts a trusted raw application image. Releases name it `daikin_BRY88AB151K.ota.bin.raw`; local builds use `daikin_BRY88AB151K.ota.bin`. If the web interface is unavailable, enter the BOOT0 bootloader again and restore the original backup or a complete image. See [Firmware updates](firmware-update).
 
 ## IoTCloud, Home Assistant and A1
 
-Follow [Connect to IoTCloud](iotcloud-connect) using an MQTT account on the selected node. The device is discovered as **DAIKIN G1/G2**, and the platform provides the same reading cards as its local interface. Home Assistant discovery publishes only sensors that are present.
+Follow [Connect to IoTCloud](iotcloud-connect) using an MQTT account on the selected node. The device is discovered as **BRY88AB151K**, and the platform provides the same reading cards as its local interface. Home Assistant discovery publishes only sensors that are present.
 
 Add this device's MAC and optional IP in the updated A1 settings. MQTT under the same account grants reading sessions automatically. A1 prefers local reads and uses MQTT measurements when local reads are unavailable. The monitor's linked-purifier area shows A1 devices that have actually read it; a grant alone is not a connection.
 

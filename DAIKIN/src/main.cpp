@@ -65,14 +65,20 @@ extern "C" {
 #include "xiaomi_iot/mi_home_ble.h"
 #endif
 
-// BRY88AX151K family, tested BRY88AB151K board wiring; see README.
-static TwoWire pmBus(0), thBus(1);
-static HardwareSerial co2Uart(2), hchoUart(1);
+#include "board.h"
+static TwoWire pmBus(0);
+static HardwareSerial co2Uart(2);
+#ifdef IOTCLOUD_DAIKIN_G1
+static TwoWire &thBus = pmBus;
+#else
+static TwoWire thBus(1);
+static HardwareSerial hchoUart(1);
+#endif
 enum Sensor { PM25, CO2, TEMPERATURE, HUMIDITY, TVOC, HCHO, PM10, SENSOR_COUNT };
 static daikin::Sample readings[SENSOR_COUNT];
 static uint32_t sensorBoot=0,sensorSequence=0;
-static const char *keys[]={"pm25","co2","temperature","humidity","tvoc","formaldehyde","pm10"};
-static const char *units[]={"µg/m³","ppm","°C","%","ppb","mg/m³","µg/m³"};
+static const char *keys[]={"pm25","co2","temperature","humidity",daikin::gasKey,"formaldehyde","pm10"};
+static const char *units[]={"µg/m³","ppm","°C","%",daikin::gasUnit,"mg/m³","µg/m³"};
 static Preferences prefs;
 static httpd_handle_t web;
 static esp_mqtt_client_handle_t mqtt=nullptr;
@@ -82,8 +88,11 @@ static volatile int mqttLastEvent=MQTT_EVENT_ANY,mqttErrorType=0,mqttSocketError
 static bool hchoPresent=false, indicator=false;
 static bool sensorPresent(unsigned i){return i==HCHO?hchoPresent:i!=PM10||readings[PM10].received;}
 static int commandSubId=-1;
+#ifndef IOTCLOUD_DAIKIN_G1
 static bool sgpReady=false;
-static uint32_t sgpSince=0, nextSample=0, nextSgp=0, nextPublish=0, connectAt=0;
+static uint32_t sgpSince=0, nextSgp=0;
+#endif
+static uint32_t nextSample=0, nextPublish=0, connectAt=0;
 static volatile uint32_t rebootAt=0;
 static String deviceId, apName, mqttRoot, deviceHostname;
 static portMUX_TYPE mqttMux=portMUX_INITIALIZER_UNLOCKED;
@@ -161,19 +170,22 @@ static bool customLightSettings=false;
 static String lastRequest[8], lastBody[8], lastResponse[8];
 static unsigned requestSlot=0;
 static daikin::CM1106 co2Module;
+#ifndef IOTCLOUD_DAIKIN_G1
 static uint8_t hchoFrame[9];
 static size_t hchoUsed=0;
 static bool hchoWaiting=false;
 static uint32_t hchoSent=0;
+#endif
 static bool mqttRestart=false, wifiRestart=false;
 #include "build_info.h"
 #include "firmware_identity.h"
 static const char *version=DAIKIN_VERSION;
+static constexpr const char *hardwareModel=DAIKIN_TARGET;
 #ifdef IOTCLOUD_BRY88_SCREEN
-static constexpr const char *hardwareModel="BRY88BBA15G";
 static constexpr unsigned otaModel=6;
+#elif defined(IOTCLOUD_DAIKIN_G1)
+static constexpr unsigned otaModel=7;
 #else
-static constexpr const char *hardwareModel="BRY88AX151K";
 static constexpr unsigned otaModel=4;
 #endif
 extern "C" {
@@ -414,10 +426,10 @@ static void pollWifi(uint32_t now) {
 
 // Called by loop and by bounded HAP waits; never re-enters homeSpan.poll().
 static void pollLocalControls(uint32_t now){
-  // GPIO34 reset key: hold >=5 s to reopen provisioning, retaining device settings.
+  // Provisioning key: hold >=5 s to reopen provisioning, retaining device settings.
   #ifndef IOTCLOUD_BRY88_SCREEN
   static uint32_t pressedAt=0;static bool pressed=false,handled=false;
-  if(digitalRead(34)==LOW){
+  if(digitalRead(daikin::buttonPin)==LOW){
     if(!pressed){pressed=true;handled=false;pressedAt=now;}
     else if(!handled&&!otaActive&&uint32_t(now-pressedAt)>=5000){
       handled=true;
@@ -467,12 +479,20 @@ void setup(){
   wifiStartedAt = millis();
   startWifi();
   #ifndef IOTCLOUD_BRY88_SCREEN
-  pmBus.begin(23,22,100000);thBus.begin(19,21,100000);pmBus.setTimeOut(50);thBus.setTimeOut(50);
-  co2Uart.begin(9600,SERIAL_8N1,16,17);hchoUart.begin(9600,SERIAL_8N1,5,18);
-  for(int p:{4,25,32,33}){pinMode(p,OUTPUT);digitalWrite(p,LOW);}
-  pinMode(34,INPUT); // External pull resistor is required on input-only GPIO34.
-  const uint8_t hdcConfig[]={2,0x10,0};writeI2c(thBus,0x40,hdcConfig,3);
+  pmBus.begin(23,22,100000);
+  pmBus.setTimeOut(50);
+  co2Uart.begin(9600,SERIAL_8N1,16,17);
+  for(int p:{daikin::co2LedPin,25,32,33}){pinMode(p,OUTPUT);digitalWrite(p,LOW);}
+  pinMode(daikin::buttonPin,INPUT);
+  #ifdef IOTCLOUD_DAIKIN_G1
+  analogSetPinAttenuation(daikin::vocPin,ADC_11db);
+  #else
+  thBus.begin(19,21,100000);
+  thBus.setTimeOut(50);
+  hchoUart.begin(9600,SERIAL_8N1,5,18);
   const uint8_t hchoMode[]={0xff,1,0x78,0x41,0,0,0,0,0x46};hchoUart.write(hchoMode,9);
+  #endif
+  const uint8_t hdcConfig[]={2,0x10,0};writeI2c(thBus,0x40,hdcConfig,3);
   #endif
   httpd_config_t server=HTTPD_DEFAULT_CONFIG();server.stack_size=10240;server.recv_wait_timeout=10;server.max_uri_handlers=48;
   // Separate browser pages retain idle keep-alive sockets. Reclaim the oldest
@@ -497,7 +517,7 @@ void setup(){
 #endif
     httpd_uri_t cmd={};cmd.uri="/api/v1/command";cmd.method=HTTP_POST;cmd.handler=commandHandler;httpd_register_uri_handler(web,&cmd);
     for(auto path:{"/api/v1/ota/upload","/api/v1/ota/upload-unsigned"}){httpd_uri_t ota={};ota.uri=path;ota.method=HTTP_POST;ota.handler=uploadHandler;httpd_register_uri_handler(web,&ota);}
-#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN)
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)
     httpd_uri_t convert={};convert.uri="/api/v1/ota/convert";convert.method=HTTP_POST;convert.handler=convertHandler;httpd_register_uri_handler(web,&convert);
     convert.method=HTTP_OPTIONS;convert.handler=optionsHandler;httpd_register_uri_handler(web,&convert);
 #endif
@@ -636,7 +656,7 @@ void loop(){
     publishedDescriptor=0;
     DynamicJsonDocument doc(1024);capabilities(doc.to<JsonObject>());String text;serializeWireMP(doc,text);publish(mqttRoot+"/capabilities",text);publish(mqttRoot+"/availability","online");
     String discoveryTopic=mqttRoot.substring(0,mqttRoot.indexOf("/daikin/"))+"/discovery/"+deviceId;
-    doc.clear();doc["schema"]=2;doc["model"]="daikin";doc["protocol"]="tmcp";doc["protocol_version"]=2;doc["version"]="v2";
+    doc.clear();doc["schema"]=2;doc["model"]="daikin";doc["hardware_model"]=hardwareModel;doc["protocol"]="tmcp";doc["protocol_version"]=2;doc["version"]="v2";
     doc["device_id"]=deviceId;doc["firmware_version"]=version;doc["variant"]=DAIKIN_VARIANT;doc["wire_version"]=1;
     doc.createNestedArray("wire_formats").add("msgpack");doc["default_wire_format"]="msgpack";
     text="";serializeWireMP(doc,text);publish(discoveryTopic,text);haBirth=true;

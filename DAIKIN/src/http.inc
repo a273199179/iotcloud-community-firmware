@@ -267,7 +267,7 @@ static esp_err_t uploadHandler(httpd_req_t *req){
   // Confirmation headers never change either ordinary upload route's target.
   return uploadFirmware(req,strcmp(req->uri,"/api/v1/ota/upload-unsigned")!=0,daikin_target);
 }
-#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN)
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)
 static esp_err_t convertHandler(httpd_req_t *req){
   if(!authorized(req))return ESP_OK;
   if(configRecovery)return jsonResponse(req,"409 Conflict","{\"code\":\"migration_required\"}");

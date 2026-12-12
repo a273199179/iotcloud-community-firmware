@@ -13,10 +13,11 @@ OpenIoT 是由社区维护的开放 IoT 固件，支持 TC1 智能排插、M1 �
 | TC1 智能排插（A1 硬件版本） | 六路插口、功率与电量、定时、童锁、按键操作 | [安装](https://phicomm-io.github.io/guides/tc1-no-disassembly.html) · [操作](https://phicomm-io.github.io/guides/tc1-guide.html) |
 | M1 空气检测仪 | PM2.5、甲醛、温湿度、屏幕亮度与 A1 联动；配套开源主控可扩展颗粒物详情、CO₂ 显示和音乐 | [安装](https://phicomm-io.github.io/guides/m1-no-disassembly.html) · [操作](https://phicomm-io.github.io/guides/m1-guide.html) |
 | A1 空气净化器 | 风机、自动模式、滤芯、灯环、夜间模式与多检测仪联动；另有新风版 | [安装](https://phicomm-io.github.io/guides/a1-no-disassembly.html) · [操作](https://phicomm-io.github.io/guides/a1-guide.html) |
-| DAIKIN 大金空气检测仪 | PM2.5、PM10、CO₂、温湿度、TVOC 与可选甲醛，支持 A1 联动 | [安装与操作](https://phicomm-io.github.io/guides/daikin-guide.html) |
+| 大金 G1 BRY88AA151K | PM2.5、PM10、CO₂、温湿度和 VOC 等级 | [实验性串口固件](docs/public/daikin-g1-guide.md) |
+| 大金 G2 BRY88AB151K | PM2.5、PM10、CO₂、温湿度、TVOC 与可选甲醛，支持 A1 联动 | [安装与操作](https://phicomm-io.github.io/guides/daikin-guide.html) |
 | ORVIBO S30M-V1B 计量插座 | 单路开关、电压 / 电流 / 功率 / 电量、功率规则和来电策略 | [安装](docs/public/s30-flash.md) · [操作](docs/public/s30-guide.md) |
 
-TC1 的 A1 硬件版本与 A1 空气净化器是不同产品，固件不能混用。TC1 A2 暂不支持。M1 / A1 适用于原装 EMW3080B / MK3080B 模组；大金已验证 G2 BRY88AB151K 的 ESP32 / 4 MB Flash 版本，G1 适配尚未确认；G3 使用独立镜像。
+TC1 的 A1 硬件版本与 A1 空气净化器是不同产品，固件不能混用。TC1 A2 暂不支持。M1 / A1 适用于原装 EMW3080B / MK3080B 模组；大金已验证 G2 BRY88AB151K 的 ESP32 / 4 MB Flash 版本，G1 待实机验证；G3 使用独立镜像。
 
 **M1 的 Wi-Fi 模块与传感器主控分别升级。** [GPL-3.0 开源主控](https://github.com/phicomm-io/phicomm_m1_mcu_atsamd20)推荐用于原厂 **11.x**；原厂 **17.1.2.3 / 17.x** 差异较大，尚待分析，暂不建议迁移。按实际读到的主控版本判断，未知版本不作推测。普通 Wi-Fi OTA 不更新主控，基本空气读数无需另刷主控。详见[主控兼容说明](https://phicomm-io.github.io/guides/m1-mcu-firmware.html)。
 

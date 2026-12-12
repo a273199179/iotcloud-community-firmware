@@ -1,5 +1,6 @@
 #pragma once
 #include <math.h>
+#include "board.h"
 
 namespace daikin {
 inline bool validClimateOffsets(float temperature,float humidity) {
@@ -16,10 +17,13 @@ inline double saturationPressure(float celsius) {
     +0.0004287300107534975*(pow(10.0,4.76954984664917*(1.0-1.0/ratio))-1.0);
   return 100.0*pow(10.0,exponent);
 }
-inline bool compensateClimate(float rawT,float rawH,float &t,float &h,float temperatureOffset=4.9f,float humidityOffset=0.0f) {
+inline bool compensateClimate(float rawT,float rawH,float &t,float &h,float temperatureOffset=defaultTemperatureOffset,float humidityOffset=defaultHumidityOffset) {
   if(!validClimateOffsets(temperatureOffset,humidityOffset))return false;
   if(!isfinite(rawT)||!isfinite(rawH)||rawT< -40||rawT>125||rawH<0||rawH>100)return false;
   t=rawT-temperatureOffset;
+#ifdef IOTCLOUD_DAIKIN_G1
+  h=rawH;
+#else
   const float vapor=saturationPressure(rawT);
   const float denominator=10132500.0f-rawH*vapor;
   if(denominator<=0)return false;
@@ -28,6 +32,7 @@ inline bool compensateClimate(float rawT,float rawH,float &t,float &h,float temp
   const float coolVapor=saturationPressure(t);
   h=10132500.0f*corrected/(coolVapor*(622.0f+corrected));
   if(!isfinite(h))return false;
+#endif
   // Keep relative humidity within its physical range at extreme inputs.
   h=fminf(100.0f,fmaxf(0.0f,h+humidityOffset));
   return true;

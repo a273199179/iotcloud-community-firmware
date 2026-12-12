@@ -237,7 +237,7 @@ class BuildTests(unittest.TestCase):
         from html import unescape
         from urllib.parse import unquote, urlsplit
 
-        devices = ('tc1', 'm1', 'a1', 's30', 'daikin', 'daikin-g3')
+        devices = ('tc1', 'm1', 'a1', 's30', 'daikin-g1', 'daikin', 'daikin-g3')
         for language in ('', 'en/'):
             home = self.out / (language + 'index.html')
             paths = [home, self.out / 'guides/en/index.html'] if language else [home]
@@ -249,6 +249,7 @@ class BuildTests(unittest.TestCase):
                 for device, entry in entries:
                     sections = re.findall(r'<section data-device-section="([^"]+)"[^>]*>(.*?)</section>', entry)
                     expected = (['install', 'features', 'development'] if device == 'daikin-g3'
+                                else ['install', 'common'] if device == 'daikin-g1'
                                 else ['install', 'common', 'automation', 'features'])
                     self.assertEqual([name for name, _ in sections], expected)
                     for name, section in sections:
@@ -257,7 +258,7 @@ class BuildTests(unittest.TestCase):
                         if name == 'install':
                             self.assertGreaterEqual(len(links), 2, device)
                         if name == 'common':
-                            self.assertEqual(len(links), 3, device)
+                            self.assertEqual(len(links), 1 if device == 'daikin-g1' else 3, device)
                         for href in links:
                             url = urlsplit(unescape(href))
                             target = path.parent / unquote(url.path)

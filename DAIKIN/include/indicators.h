@@ -1,6 +1,7 @@
 #pragma once
 #include <math.h>
 #include "frames.h"
+#include "board.h"
 #include "../../common/indicator.h"
 
 namespace daikin {
@@ -24,7 +25,7 @@ inline const char *lightModeName(LightMode mode) {
 }
 inline LightSettings defaultLightSettings() {
   LightSettings settings;
-  const float thresholds[]={1000,300,50,0.1f};
+  const float thresholds[]={1000,gasThreshold,50,0.1f};
   for(unsigned i=0;i<LightMetricCount;i++) {
     auto &rules=settings.metrics[i];rules.count=1;
     rules.rules[0].threshold=thresholds[i];rules.rules[0].mode=LightMode::On;

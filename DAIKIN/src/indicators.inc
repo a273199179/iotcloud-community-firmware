@@ -22,7 +22,7 @@ static void pollIndicators(uint32_t now){
   static daikin::LightOutput outputs[3];
   static unsigned previousSystem=INDICATOR_UNCONFIGURED;
   static uint32_t systemSince=0;
-  const unsigned pins[]={4,32,33};daikin::LightMode modes[3];sensorIndicatorModes(now,modes);
+  const unsigned pins[]={daikin::co2LedPin,32,33};daikin::LightMode modes[3];sensorIndicatorModes(now,modes);
   for(unsigned i=0;i<3;i++)digitalWrite(pins[i],outputs[i].update(modes[i],now));
   unsigned mode=systemIndicatorMode();
   if(mode!=previousSystem){previousSystem=mode;systemSince=now;}
@@ -35,7 +35,7 @@ static void indicatorStatus(JsonObject out,uint32_t now){
   daikin::writeLightSettings(out.createNestedObject("indicator_rules"),lightSettings);
   daikin::LightMode modes[3];sensorIndicatorModes(now,modes);
   JsonObject lights=out.createNestedObject("indicator_modes");
-  const char *names[]={"co2","tvoc","pm"};
+  const char *names[]={"co2",daikin::gasKey,"pm"};
   for(unsigned i=0;i<3;i++)lights[names[i]]=daikin::lightModeName(modes[i]);
   out["system_indicator"]=daikin::systemLightName(systemIndicatorMode());
 }

@@ -15,7 +15,9 @@ from embed_connection_services import embed_connection_services
 from check_version import resolve_version
 local = os.environ.get('PHICOMM_FRONTEND_SOURCE')
 screen = env['PIOENV'].startswith('bry88bba15g')
-mi_home = env['PIOENV'] in ('bry88ab-mi-home', 'bry88bba15g-mi-home')
+g1 = env['PIOENV'].startswith('bry88aa')
+target = 'BRY88BBA15G' if screen else 'BRY88AA151K' if g1 else 'BRY88AB151K'
+mi_home = env['PIOENV'].endswith('-mi-home')
 variant = 'hub' if env['PIOENV'] == 'bry88ab-hub' else 'full'
 
 if mi_home and not screen:
@@ -69,6 +71,7 @@ if variant == 'hub':
     page = standalone.read_bytes()
     # The exported Hub page starts its UI from its last external script.
     start = page.rfind(b'<script src="/iotcloud/device-assets/')
+    page = page.replace(b'BRY88AX151K', target.encode())
     data = compress_text(embed_connection_services(page, before=start))
 if local:
     inputs = [p for folder in ('common/web', 'DAIKIN/web') for p in (source/folder).rglob('*') if p.is_file() and p.suffix in ('.js','.css','.html','.py')]
@@ -78,6 +81,14 @@ if local:
 frontend['gzip_sha256'] = hashlib.sha256(data).hexdigest()
 if variant == 'full':
     page = embed_connection_services(gzip.decompress(data))
+    if not screen:
+        page = page.replace(b'BRY88AX151K', target.encode())
+        frontend['product'] = target
+    if g1:
+        sys.path.insert(0, str(root / 'DAIKIN'))
+        from g1_page import g1_page
+        page = g1_page(page)
+        frontend['g1_adapter_sha256'] = hashlib.sha256((root/'DAIKIN/g1_page.py').read_bytes()).hexdigest()
     data = gzip.compress(page, mtime=0)
     frontend['adapted_gzip_sha256'] = hashlib.sha256(data).hexdigest()
 frontend['mi_home_ble'] = mi_home
@@ -118,7 +129,7 @@ if screen:
     frontend['adapted_gzip_sha256'] = hashlib.sha256(data).hexdigest()
     (out/'frontend.json').write_text(json.dumps(frontend, indent=2)+'\n')
 # Board ABI used by the already installed firmware. The display name is AX.
-(out/'build_info.h').write_text('#pragma once\n#define DAIKIN_VERSION ' + json.dumps(metadata['version']) + '\n#define DAIKIN_VARIANT ' + json.dumps(variant) + '\n#define DAIKIN_TARGET ' + json.dumps('BRY88BBA15G' if screen else 'BRY88AB151K') + '\n')
+(out/'build_info.h').write_text('#pragma once\n#define DAIKIN_VERSION ' + json.dumps(metadata['version']) + '\n#define DAIKIN_VARIANT ' + json.dumps(variant) + '\n#define DAIKIN_TARGET ' + json.dumps(target) + '\n')
 (out/(env['PIOENV']+'-version.json')).write_text(json.dumps(metadata, indent=2)+'\n')
 if screen:
     with (out/'build_info.h').open('a') as file:
@@ -128,12 +139,17 @@ env.Append(LINKFLAGS=['-Wl,-u,daikin_target'])
 if variant == 'hub':
     # The development override is deliberately visible in package provenance.
     assets = []
+    frontend['product'] = target
+    frontend['hub_adapted_files'] = {}
     declarations = ['#pragma once', '#include <stddef.h>']
     for path in sorted(p for p in hub_root.rglob('*') if p.is_file()):
         relative = path.relative_to(hub_root).as_posix()
         if relative.endswith('.map') or relative in ('sw.js', 'config.json', 'standalone-daikin.html'):
             continue
         content = path.read_bytes()
+        if path.suffix == '.js' and b'BRY88AX151K' in content:
+            content = content.replace(b'BRY88AX151K', target.encode())
+            frontend['hub_adapted_files'][relative] = hashlib.sha256(content).hexdigest()
         # Images are already compressed; retain their exact bytes in an ordinary
         # gzip wrapper. All textual resources use deterministic host-only Zopfli.
         suffix = path.suffix

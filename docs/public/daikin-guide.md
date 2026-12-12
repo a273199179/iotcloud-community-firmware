@@ -1,16 +1,16 @@
 # 大金空气质量检测（G2）
 
-G1 没有甲醛扩展孔，G2 相比 G1 增加甲醛扩展孔；G3 增加屏幕，使用独立固件，见[三代指南](daikin-g3-guide)。默认设备名 `DAIKIN G1/G2` 是历史名称，自定义名称保留。下载目标 `BRY88AX151K` 已验证于 G2 `BRY88AB151K`；G1 `BRY88AA151K` 适配尚未确认，暂不提供安装指引。
+G2 选 **BRY88AB151K**。旧版 `BRY88AX151K` 内部使用相同的 AB 镜像标识，升级保留自定义名称。其他型号见 [G1 指南](daikin-g1-guide) 和 [G3 指南](daikin-g3-guide)。
 
-已验证的 G2 ESP32 / 4 MB Flash 版本使用 BRY88AX151K 固件，自动识别 PM2005 / PM2105 和可选甲醛模块。网页与 M1 共用读数卡片、舒适度条和联动设备列表，支持本地访问、IoTCloud 与 Home Assistant。
+已验证的 G2 ESP32 / 4 MB Flash 版本使用 BRY88AB151K 固件，自动识别 PM2005 / PM2105 和可选甲醛模块。网页与 M1 共用读数卡片、舒适度条和联动设备列表，支持本地访问、IoTCloud 与 Home Assistant。
 
 **日常使用选择最新兼容稳定版，RC 仅用于 Beta 测试。** 实际发布版本、版本要求与累计变化见[更新记录](release-log.html)。
 
 
 | 代际 | 型号 | 现有固件适配 |
 | --- | --- | --- |
-| G1 | BRY88AA151K | 适配尚未确认；暂不提供安装指引 |
-| G2 | BRY88AB151K | 已验证 ESP32 / 4 MB 版本，使用 BRY88AX151K 通用目标 |
+| G1 | BRY88AA151K | [实验性串口固件](daikin-g1-guide) |
+| G2 | BRY88AB151K | 已验证 ESP32 / 4 MB 版本 |
 | G3 | BRY88BBA15G | 带屏幕，独立 ESP32 与屏幕 MCU 镜像 |
 
 原厂 G2 串口备份及恢复格式见[原厂备份](stock-backups#大金-esp32-与屏幕)。
@@ -47,8 +47,8 @@ Wi-Fi 灯用于系统状态提示：未配网三长三短；Wi-Fi 断开快闪�
 在[下载页](../index.html#releases)选择**明确包含 DAIKIN 的版本**。旧版归档只有斐讯设备时，不要上传其它型号镜像。已有 0.9.x 归档仅提供完整版；v1.0.0 另提供独立的 `hub` 中枢变体。
 
 1. 确认 ESP32 / 4 MB Flash 与接线，完整备份原始 Flash；备份含有联网凭据，妥善保存。
-2. 将 GPIO0 / BOOT0 在上电时拉低，进入 ESP32 下载模式。使用 ESPTool 将 `daikin_BRY88AX151K.all.bin` 写入 **0x0**。不要以 factory 镜像执行网页 OTA。
-3. 松开 BOOT0 并重新上电，连接 `BRY88AX151K-AP-<MAC末六位大写>` 热点（例如 `BRY88AX151K-AP-AABBCC`），打开 `http://192.168.0.1/` 设置 Wi-Fi。长按按钮或断网后恢复的热点也使用相同名称和地址。
+2. 将 GPIO0 / BOOT0 在上电时拉低，进入 ESP32 下载模式。使用 ESPTool 将 `daikin_BRY88AB151K.all.bin` 写入 **0x0**。不要以 factory 镜像执行网页 OTA。
+3. 松开 BOOT0 并重新上电，连接 `BRY88AB151K-AP-<MAC末六位大写>` 热点（例如 `BRY88AB151K-AP-AABBCC`），打开 `http://192.168.0.1/` 设置 Wi-Fi。长按按钮或断网后恢复的热点也使用相同名称和地址。
 4. 在路由器中查找设备 IP，通过本地网页确认读数。CO₂ 需要等待预热；未安装甲醛模块时不会显示甲醛卡片。
 
 仅连接兼容 ESP32 的 3.3 V 串口电平，避免让 USB 转串口向设备反向供电。不确定接线时先查阅[刷机前准备](flash-prep)。完整镜像和备份恢复会覆盖 Flash，请先确认目标设备和文件。
@@ -57,13 +57,13 @@ Wi-Fi 灯用于系统状态提示：未配网三长三短；Wi-Fi 断开快闪�
 
 历史版本可能仍使用 `phicomm_daikin` 前缀，文件名以对应版本的下载页和 `SHA256SUMS` 为准。
 
-网页的固件更新页上传 `daikin_BRY88AX151K.ota.bin.signed`。设备验证本项目签名、目标型号与镜像后安装，Wi-Fi 和 MQTT 配置保留。RC6 支持在线检查与下载；已有旧版若没有该入口，先用本地签名包升级。G1/G2 不使用 G3 屏幕、字库或固件。
+网页的固件更新页上传 `daikin_BRY88AB151K.ota.bin.signed`。设备验证本项目签名、目标型号与镜像后安装，Wi-Fi 和 MQTT 配置保留。RC6 支持在线检查与下载；已有旧版若没有该入口，先用本地签名包升级。G1/G2 不使用 G3 屏幕、字库或固件。
 
-页面另有明确标记的未签名救援入口，仅用于可信的原始应用镜像。发布文件名为 `daikin_BRY88AX151K.ota.bin.raw`，本地构建文件名为 `daikin_BRY88AX151K.ota.bin`。无法访问网页时，可重新进入 BOOT0 下载模式，恢复原始备份或安装完整镜像。详见[固件更新](firmware-update)。
+页面另有明确标记的未签名救援入口，仅用于可信的原始应用镜像。发布文件名为 `daikin_BRY88AB151K.ota.bin.raw`，本地构建文件名为 `daikin_BRY88AB151K.ota.bin`。无法访问网页时，可重新进入 BOOT0 下载模式，恢复原始备份或安装完整镜像。详见[固件更新](firmware-update)。
 
 ## IoTCloud、Home Assistant 与 A1
 
-按[接入 IoTCloud](iotcloud-connect)填写同一节点的 MQTT 账号；设备以 **DAIKIN G1/G2** 自动发现，平台提供与本地一致的读数卡片。Home Assistant 自动发现只发布实际具备的传感器。
+按[接入 IoTCloud](iotcloud-connect)填写同一节点的 MQTT 账号；设备以 **BRY88AB151K** 自动发现，平台提供与本地一致的读数卡片。Home Assistant 自动发现只发布实际具备的传感器。
 
 在新版 A1 设置中添加本设备 MAC 和可选 IP。同账号 MQTT 自动建立读取授权，A1 优先通过局域网读取，网络读取不可用时使用 MQTT 数据。本设备的“联动的净化器”区域显示实际已读取的 A1；只有授权而没有读取时不会显示已连接。
 

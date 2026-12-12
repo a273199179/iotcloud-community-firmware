@@ -1,6 +1,8 @@
 # 大金 BRY88AB151K：通过原厂 OTA 刷入 OpenIoT 固件
 
-从[固件与资源下载]({{SITE_URL}}#releases)选择“大金空气质量检测（1/2代）”的最新兼容稳定版、`full` 普通版和“原生 OTA”文件。原厂发送器可直接发送符合下述格式与容量要求的新版镜像，无需先安装旧的 `0.9.21-dirty` 过渡镜像。RC 仅用于 Beta 测试。
+本流程适用于 G2 BRY88AB151K。历史版本按校验清单中的 AX 文件名操作。AA 请参阅 [G1 串口安装](daikin-g1-guide)。
+
+从[固件与资源下载]({{SITE_URL}}#releases)选择“大金空气质量检测（2代）”的最新兼容稳定版、`full` 普通版和“原生 OTA”文件。原厂发送器可直接发送符合下述格式与容量要求的新版镜像，无需先安装旧的 `0.9.21-dirty` 过渡镜像。RC 仅用于 Beta 测试。
 
 先选择电脑的操作系统，后面的文件检查和上传步骤会一起切换命令。Windows 使用 PowerShell，macOS / Linux 使用终端；浏览器未启用 JavaScript 时会显示全部系统的命令。
 
@@ -24,11 +26,11 @@
 ## 2. 下载配套文件
 
 - [Python 发送器](assets/tools/daikin-stock-ota/daikin_stock_ota.py)。
-- 在[固件与资源下载]({{SITE_URL}}#releases)选择大金 1/2 代、最新兼容稳定版、`full` 普通版，下载 `daikin_BRY88AX151K.ota.bin.raw` 和同版本 `SHA256SUMS`。文件名以所选发布为准；下文按此名称操作。
+- 在[固件与资源下载]({{SITE_URL}}#releases)选择大金 2 代、最新兼容稳定版、`full` 普通版，下载 `daikin_BRY88AB151K.ota.bin.raw` 和同版本 `SHA256SUMS`。文件名以所选发布为准；下文按此名称操作。
 
 将三份文件放在同一文件夹。**原厂安装使用原生应用镜像，不使用 `.all.bin`、整片 Flash 备份、`.ota.bin.signed`、`hub` 变体或 G3 镜像。** 原厂每个应用槽只有 **1,572,864 字节（1.5 MiB）**，此限制在首次迁移后仍然保留。发送器会检查镜像 SHA-256、ESP32 格式和大小。
 
-在下面的命令中，将 `SHA256_FROM_MANIFEST` 替换为所下载 `SHA256SUMS` 中 `daikin_BRY88AX151K.ota.bin.raw` 对应行的 **64 位 SHA-256**。不要沿用旧教程镜像的校验值。
+在下面的命令中，将 `SHA256_FROM_MANIFEST` 替换为所下载 `SHA256SUMS` 中 `daikin_BRY88AB151K.ota.bin.raw` 对应行的 **64 位 SHA-256**。不要沿用旧教程镜像的校验值。
 
 先打开文件所在目录的终端，仅校验文件，不连接设备：
 
@@ -37,7 +39,7 @@
 Windows PowerShell：
 
 ```powershell
-py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
+py -3 .\daikin_stock_ota.py .\daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
 ```
 
 <!-- /os -->
@@ -47,7 +49,7 @@ py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FRO
 macOS / Linux：
 
 ```sh
-python3 ./daikin_stock_ota.py ./daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
+python3 ./daikin_stock_ota.py ./daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
 ```
 
 <!-- /os -->
@@ -127,7 +129,7 @@ python3 ./daikin_stock_ota.py --probe-versions SV.02.00.01.16 SV.02.00.01.32
 Windows PowerShell：
 
 ```powershell
-py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
+py -3 .\daikin_stock_ota.py .\daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
 ```
 
 <!-- /os -->
@@ -137,7 +139,7 @@ py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FRO
 macOS / Linux：
 
 ```sh
-python3 ./daikin_stock_ota.py ./daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
+python3 ./daikin_stock_ota.py ./daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
 ```
 
 <!-- /os -->
@@ -157,7 +159,7 @@ Final response: b'OK'
 
 ## 7. 连接社区热点并验证
 
-新版启动后，连接开放热点 **`BRY88AX151K-AP-<MAC末六位大写>`**，在浏览器打开 **http://192.168.0.1/**。核对型号、设备 ID，以及版本号与所选下载版本一致，再配置路由器 Wi-Fi、管理密码和 MQTT。已配网时通过路由器分配的 IP 访问。
+新版启动后，连接开放热点 **`BRY88AB151K-AP-<MAC末六位大写>`**，在浏览器打开 **http://192.168.0.1/**。核对型号、设备 ID，以及版本号与所选下载版本一致，再配置路由器 Wi-Fi、管理密码和 MQTT。已配网时通过路由器分配的 IP 访问。
 
 等待传感器预热后检查读数；CO₂ 预热可能较慢，未安装甲醛传感器的设备没有 HCHO 读数。
 
@@ -167,7 +169,7 @@ Final response: b'OK'
 
 旧附件 `daikin-bry88ab.application.bin` 是固定的 `0.9.21-2cfd89-dirty` 快照，不是当前版本。若已安装它，连接 `DAIKIN-<MAC末六位>` 热点并打开 `http://192.168.4.1/`，先完成 Wi-Fi 配置。
 
-然后从[下载区]({{SITE_URL}}#releases)下载大金 1/2 代最新兼容稳定版 `full` 的 `daikin_BRY88AX151K.ota.bin.raw` 及同版本校验清单，校验后通过旧版网页的本地固件上传安装。这个旧版本使用原生应用镜像；升级到支持签名的新版本后，日常更新改用 `.ota.bin.signed`，见[固件更新](firmware-update)。保持供电，重启后重新核对版本、传感器读数和网络设置；新版恢复热点及地址使用本节开头的形式。
+然后从[下载区]({{SITE_URL}}#releases)下载大金 2 代最新兼容稳定版 `full` 的 `daikin_BRY88AB151K.ota.bin.raw` 及同版本校验清单，校验后通过旧版网页的本地固件上传安装。这个旧版本使用原生应用镜像；升级到支持签名的新版本后，日常更新改用 `.ota.bin.signed`，见[固件更新](firmware-update)。保持供电，重启后重新核对版本、传感器读数和网络设置；新版恢复热点及地址使用本节开头的形式。
 
 ## 8. 常见问题与恢复
 

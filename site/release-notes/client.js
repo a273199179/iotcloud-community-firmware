@@ -175,12 +175,15 @@
       if (!data || typeof data.model !== 'string' || typeof data.firmware_variant !== 'string' ||
         typeof data.version !== 'string' || !/^v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(data.version))
         fail('DEVICE_IDENTITY_INCOMPLETE', 'The response lacks a firmware version, model or variant. Protocol v1/v2 is not a firmware version.');
-      return freeze({model: data.model.toLowerCase(), variant: data.firmware_variant, version: data.version});
+      const model = data.hardware_model === 'BRY88AA151K' ? 'bry88aa151k' : data.model.toLowerCase();
+      return freeze({model, variant: data.firmware_variant, version: data.version});
     });
   }
   function miHomeDownloads(tag, model) {
     if (!/^v[1-9]\d*\.\d+\.\d+-beta\.\d+$/.test(tag) || tag === 'v1.1.0-beta.1') return null;
-    const hardware = model === 'daikin' ? 'BRY88AX151K' : model === 'bry88bba15g' ? 'BRY88BBA15G' : null;
+    const historical = /^v1\.(?:0\.\d+|1\.0)-beta\./.test(tag) || tag === 'v1.1.1-beta.1';
+    const hardware = {daikin: historical ? 'BRY88AX151K' : 'BRY88AB151K',
+      bry88aa151k: historical ? null : 'BRY88AA151K', bry88bba15g: 'BRY88BBA15G'}[model];
     if (!hardware) return null;
     const base = 'https://github.com/phicomm-io/iotcloud-community-firmware/releases/download/' + tag + '/';
     const stem = base + 'daikin_' + hardware + '-mi-home';

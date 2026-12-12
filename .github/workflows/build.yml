@@ -280,7 +280,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [full, hub, g3]
+        variant: [full, hub, g1, g3]
     env:
       PHICOMM_FIRMWARE_VARIANT: ${{ matrix.variant }}
     runs-on: >-
@@ -326,7 +326,9 @@ jobs:
           PHICOMM_FRONTEND_ARCHIVE: ${{ github.workspace }}/build/ci-frontend/frontend.tar.gz
         run: |
           DAIKIN/build.sh
-          if [ "$PHICOMM_FIRMWARE_VARIANT" = g3 ]; then
+          if [ "$PHICOMM_FIRMWARE_VARIANT" = g1 ]; then
+            python3 tools/release/check_esp_budget.py --variant g1 --layout wired --output release/budget-daikin-g1.json
+          elif [ "$PHICOMM_FIRMWARE_VARIANT" = g3 ]; then
             python3 tools/release/check_esp_budget.py --variant g3 --layout stock \
               --build-dir DAIKIN/.pio/build/bry88bba15g --partitions BRY88BBA15G/partitions.csv \
               --output release/budget-daikin-g3.json
@@ -367,6 +369,11 @@ jobs:
           ASAN_OPTIONS=detect_leaks=1 build/daikin-indicators
           c++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -IDAIKIN/include -IDAIKIN/.pio/libdeps/bry88ab/ArduinoJson/src DAIKIN/tests/indicator_runtime.cpp -o build/daikin-indicator-runtime
           ASAN_OPTIONS=detect_leaks=1 build/daikin-indicator-runtime
+          npm install --prefix build/esp-tests --no-save jsdom@26.1.0
+          NODE_PATH=build/esp-tests/node_modules node DAIKIN/tests/web.cjs
+      - name: Test embedded G1 page
+        if: matrix.variant == 'g1'
+        run: |
           npm install --prefix build/esp-tests --no-save jsdom@26.1.0
           NODE_PATH=build/esp-tests/node_modules node DAIKIN/tests/web.cjs
       - name: Check out pinned ESP-IDF NVS host-test sources
@@ -476,6 +483,7 @@ jobs:
         run: |
           mkdir -p release
           model=daikin; variant="$PHICOMM_FIRMWARE_VARIANT"
+          if [ "$variant" = g1 ]; then model=bry88aa151k; variant=full; fi
           if [ "$variant" = g3 ]; then model=bry88bba15g; variant=full; fi
           stem="$(python3 tools/release/products.py "$model" "$variant")"
           directory=build/daikin-release
@@ -961,17 +969,18 @@ jobs:
       - name: Package raw OTA and full images
         run: |
           mkdir -p build/mi-home-release
-          while read -r variant board name output partitions budget; do
+          while read -r variant board name output partitions budget layout; do
             PHICOMM_FIRMWARE_VARIANT="$variant" DAIKIN/build.sh
-            python3 tools/release/check_esp_budget.py --variant "$budget" --layout stock \
+            python3 tools/release/check_esp_budget.py --variant "$budget" --layout "$layout" \
               --build-dir "DAIKIN/.pio/build/$board" --partitions "$partitions" \
               --output "build/mi-home-release/budget-$board.json"
             cp "build/$output/$name.ota.bin" "build/mi-home-release/$name.raw.bin"
             cp "build/$output/$name.all.bin" "build/mi-home-release/$name.all.bin"
             tail -c +65537 "build/mi-home-release/$name.all.bin" | cmp - "build/mi-home-release/$name.raw.bin"
           done <<'TARGETS'
-          mi-home bry88ab-mi-home daikin_BRY88AX151K-mi-home daikin-mi-home-release DAIKIN/partitions.csv full
-          g3-mi-home bry88bba15g-mi-home daikin_BRY88BBA15G-mi-home daikin-g3-mi-home-release BRY88BBA15G/partitions.csv g3
+          g1-mi-home bry88aa-mi-home daikin_BRY88AA151K-mi-home daikin-g1-mi-home-release DAIKIN/partitions.csv g1 wired
+          mi-home bry88ab-mi-home daikin_BRY88AB151K-mi-home daikin-mi-home-release DAIKIN/partitions.csv full stock
+          g3-mi-home bry88bba15g-mi-home daikin_BRY88BBA15G-mi-home daikin-g3-mi-home-release BRY88BBA15G/partitions.csv g3 stock
           TARGETS
           git rev-parse HEAD > build/mi-home-release/commit.txt
       - uses: actions/upload-artifact@v4
@@ -1040,7 +1049,8 @@ jobs:
             tail -c +193 "release-mi-home/$name.signed.bin" | cmp - "release-mi-home/$name.raw.bin"
             tail -c +65537 "release-mi-home/$name.all.bin" | cmp - "release-mi-home/$name.raw.bin"
           done <<'TARGETS'
-          daikin daikin_BRY88AX151K-mi-home
+          bry88aa151k daikin_BRY88AA151K-mi-home
+          daikin daikin_BRY88AB151K-mi-home
           bry88bba15g daikin_BRY88BBA15G-mi-home
           TARGETS
           (cd release-mi-home && sha256sum *.bin > SHA256SUMS-mi-home-bin && sha256sum -c SHA256SUMS-mi-home-bin)

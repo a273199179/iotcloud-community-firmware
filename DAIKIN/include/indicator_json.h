@@ -4,7 +4,7 @@
 #include "indicators.h"
 
 namespace daikin {
-static const char *const lightMetricNames[]={"co2","tvoc","pm","formaldehyde"};
+static const char *const lightMetricNames[]={"co2",gasKey,"pm","formaldehyde"};
 static const char *const lightCompareNames[]={"gt","gte","lt","lte"};
 inline bool lightFields(JsonObjectConst object,const char *const *allowed,unsigned count) {
   for(JsonPairConst pair:object) {
@@ -18,13 +18,17 @@ inline bool lightFields(JsonObjectConst object,const char *const *allowed,unsign
 inline bool readLightSettings(JsonVariantConst value,LightSettings &out) {
   if(!value.is<JsonObjectConst>())return false;
   JsonObjectConst object=value.as<JsonObjectConst>();
-  const char *const allowed[]={"co2","tvoc","pm","formaldehyde","pm_source"};
-  if(!lightFields(object,allowed,5)||!object["pm_source"].is<const char*>())return false;
+  const char *const allowed[]={"co2",gasKey,"pm","pm_source",
+#ifndef IOTCLOUD_DAIKIN_G1
+    "formaldehyde",
+#endif
+  };
+  if(!lightFields(object,allowed,sizeof(allowed)/sizeof(*allowed))||!object["pm_source"].is<const char*>())return false;
   const char *pmSource=object["pm_source"];
   if(strcmp(pmSource,"pm25")&&strcmp(pmSource,"pm10"))return false;
   LightSettings candidate;
   candidate.pm10=!strcmp(pmSource,"pm10");
-  const float maxima[]={10000,65535,10000,5};
+  const float maxima[]={10000,gasMaximum,10000,5};
   const char *const fields[]={"threshold","op","mode"};
   for(unsigned metric=0;metric<LightMetricCount;metric++) {
     if(metric==LightHCHO&&!object.containsKey("formaldehyde"))continue;
@@ -51,6 +55,9 @@ inline bool readLightSettings(JsonVariantConst value,LightSettings &out) {
 inline void writeLightSettings(JsonObject object,const LightSettings &settings) {
   object["pm_source"]=settings.pm10?"pm10":"pm25";
   for(unsigned i=0;i<LightMetricCount;i++) {
+#ifdef IOTCLOUD_DAIKIN_G1
+    if(i==LightHCHO)continue;
+#endif
     JsonArray list=object.createNestedArray(lightMetricNames[i]);
     const auto &rules=settings.metrics[i];
     for(unsigned j=0;j<rules.count;j++) {

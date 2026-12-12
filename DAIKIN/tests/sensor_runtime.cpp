@@ -22,8 +22,45 @@ struct TwoWire {std::vector<uint8_t> packet,response;std::vector<std::vector<uin
 struct Uart{int available(){return 0;}uint8_t read(){return 0;}void write(const uint8_t*,size_t){}}co2Uart,hchoUart;
 struct {bool valid(uint32_t){return false;}void push(uint8_t,uint32_t){}size_t poll(uint32_t,uint8_t*){return 0;}unsigned raw=400,measuredAt=0;}co2Module;
 enum{PM25,CO2,TEMPERATURE,HUMIDITY,TVOC,HCHO,PM10,SENSOR_COUNT};static daikin::Sample readings[SENSOR_COUNT];static bool sgpReady=false,hchoPresent=false,hchoWaiting=false;static unsigned sgpSince,nextSample,nextSgp,hchoUsed,hchoSent;static uint8_t hchoFrame[9];static const char*pmModel;static DynamicJsonDocument config(2048);static bool due(uint32_t n,uint32_t d){return int32_t(n-d)>=0;}
+#ifdef IOTCLOUD_DAIKIN_G1
+#include "product_name.h"
+static unsigned voltage = 800;
+static unsigned analogReadMilliVolts(int pin) { assert(pin == 34); return voltage; }
+#endif
 #include "../src/sensors.inc"
 int main(){
+#ifdef IOTCLOUD_DAIKIN_G1
+ assert(daikin::buttonPin == 19 && daikin::co2LedPin == 5);
+ assert(!strcmp(daikin::productName("BRY88AX151K"), "BRY88AA151K"));
+ assert(!strcmp(daikin::productName("Study"), "Study"));
+ float t, h;
+ assert(daikin::compensateClimate(27, 49, t, h) && t == 25 && h == 50);
+ auto sample = [&]() {
+   readings[TEMPERATURE].set(t,clockMs);
+   readings[HUMIDITY].set(h,clockMs);
+   pollVoc(clockMs);
+   clockMs += 3000;
+   return readings[TVOC].received ? readings[TVOC].value : 0;
+ };
+ for (unsigned i=0; i<100; ++i) assert(!sample());
+ assert(sample() == 1);
+ voltage = 1100;
+ assert(sample() == 1);
+ assert(sample() == 2);
+ for (unsigned i=0; i<12; ++i) sample();
+ assert(sample() == 4);
+ voltage = 800;
+ assert(sample() == 4);
+ for (unsigned i=0; i<90; ++i) sample();
+ assert(sample() == 1);
+ voltage = 0;
+ assert(!sample() && !vocVoltage.received);
+ voltage = 800;
+ pollVoc(clockMs + 21000);
+ assert(!readings[TVOC].received);
+ assert(resetSensorCalibration() && !gas.baseline);
+ puts("PASS G1 climate, VOC warmup, levels, recovery, stale climate and reset");
+#else
  sensorClockSynchronized=true;assert(initSgp(0));assert(sgp.identity);
  readings[TEMPERATURE].set(25,0);readings[HUMIDITY].set(50,0);
  nextSgp=1000;for(unsigned i=1;i<=3600;i++){clockMs=i*1000;readings[TEMPERATURE].at=readings[HUMIDITY].at=clockMs;pollSgp(clockMs);}
@@ -36,4 +73,5 @@ int main(){
  sensorClockSynchronized=false;assert(initSgp(clockMs)&&!sgp.restored);
  failClear=true;assert(!resetSensorCalibration()&&!Preferences::bytes.empty());failClear=false;assert(resetSensorCalibration()&&Preferences::bytes.empty());assert(resetSensorCalibration()&&Preferences::bytes.empty());
  puts("PASS production SGP loop: hourly persistence, wire order/CRC, identity replacement, zero TVOC, gap and clock gates");
+#endif
 }

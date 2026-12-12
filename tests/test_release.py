@@ -71,6 +71,14 @@ class ReleaseTests(unittest.TestCase):
     (root/f'{stem}.ota.bin.raw').write_bytes(payload)
     (root/f'{stem}.ota.bin.signed').write_bytes(verify.package.sign(bytes(payload),model,'v1.0.0','a'*40,key))
   return key,keyring
+ def test_daikin_split_preserves_ax_manifests(self):
+  from device_manifest import manifest_stem
+  old='v1.1.1-beta.1'
+  new='v1.1.1-beta.2'
+  self.assertEqual(set(targets(new))-set(targets(old)),{('bry88aa151k','full')})
+  self.assertEqual(manifest_stem('daikin','hub',old),'daikin_BRY88AX151K-hub')
+  self.assertEqual(manifest_stem('daikin','hub',new),'daikin_BRY88AB151K-hub')
+  self.assertEqual(manifest_stem('bry88aa151k','full',new),'daikin_BRY88AA151K')
  def test_notes_boundaries(self):
   text='# Log\n## v0.9.5\n\n- A meaningful version-specific change.\n## v0.9.4\n\n- Previous version remains archived.\n'
   self.assertNotIn('Previous',extract(text,'v0.9.5'))
@@ -124,11 +132,11 @@ class ReleaseTests(unittest.TestCase):
    hub=release['models']['daikin']['variants']['hub']
    self.assertEqual(release['models']['daikin']['firmware_variant'],'full')
    self.assertEqual(hub['firmware_variant'],'hub')
-   self.assertIn('/daikin_BRY88AX151K-hub.',hub['path'])
+   self.assertIn('/daikin_BRY88AB151K-hub.',hub['path'])
    self.assertNotEqual(hub['sha256'],release['models']['daikin']['sha256'])
    for suffix in ['ota.bin.signed','ota.bin.raw','all.bin']:
     with self.subTest(missing=suffix):
-     asset=root/f'daikin_BRY88AX151K-hub.{suffix}'
+     asset=root/f'daikin_BRY88AB151K-hub.{suffix}'
      body=asset.read_bytes()
      asset.unlink()
      with self.assertRaises(FileNotFoundError):make('v1.0.0','a'*40,root,'notes',require_variants=True,keyring_path=keyring)
@@ -160,7 +168,7 @@ class ReleaseTests(unittest.TestCase):
   from archive_pages import write_latest
   tool=Path(__file__).resolve().parents[1]/'tools/release/products.py'
   stem=subprocess.check_output([sys.executable,str(tool),'daikin'],text=True).strip()
-  self.assertEqual(stem,'daikin_BRY88AX151K')
+  self.assertEqual(stem,'daikin_BRY88AB151K')
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp)
    for prefix in ['phicomm_tc1_a1','phicomm_m1','phicomm_a1',stem]:
@@ -171,7 +179,7 @@ class ReleaseTests(unittest.TestCase):
    downloads=release['models']['daikin']['downloads']
    for kind,suffix in [('signed','ota.bin.signed'),('raw','ota.bin.raw'),('full','all.bin')]:
     asset=downloads[kind]
-    self.assertEqual(asset['path'],f'/releases/v0.9.5/daikin_BRY88AX151K.{suffix}')
+    self.assertEqual(asset['path'],f'/releases/v0.9.5/{stem}.{suffix}')
     self.assertEqual(asset['sha256'],hashlib.sha256((root/Path(asset['path']).name).read_bytes()).hexdigest())
    write_latest({'stable':'v0.9.5','releases':[release]},root)
    latest=json.loads((root/'ota/daikin/latest.json').read_text())
@@ -186,7 +194,7 @@ class ReleaseTests(unittest.TestCase):
      with self.assertRaises(FileNotFoundError):make('v0.9.5','a'*40,root,'Release notes')
      asset.write_bytes(body)
    (root/'phicomm_daikin.ota.bin.signed').write_bytes(b'old name')
-   with self.assertRaisesRegex(ValueError,'daikin_BRY88AX151K'):
+   with self.assertRaisesRegex(ValueError,'daikin_BRY88AB151K'):
     make('v0.9.5','a'*40,root,'Release notes')
  def test_historical_daikin_assets_retain_their_original_names(self):
   with tempfile.TemporaryDirectory() as tmp:

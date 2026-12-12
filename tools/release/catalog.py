@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from products import STEMS, asset_stem, variants_for
+from products import STEMS, legacy_daikin, variants_for
 from release_version import parse_tag
 
 
@@ -50,20 +50,22 @@ def make(tag, commit, directory, notes, legacy=False, require_variants=False, ke
                        source={'scope':'candidate', 'kind':'relative-archive'},
                        github_release=f'https://github.com/phicomm-io/iotcloud-community-firmware/releases/tag/{tag}')
     if not legacy and any(directory.glob('phicomm_daikin.*')):
-        raise ValueError('DAIKIN assets must use the daikin_BRY88AX151K prefix')
+        raise ValueError('DAIKIN assets must use the daikin_BRY88AB151K prefix')
     include_slim = require_variants or any(directory.glob('*-no-frontend-resources.*'))
     for model, stem in STEMS.items():
         if not variants_for(model, tag):
             continue
-        if model == 'bry88bba15g' and not require_variants and not any(directory.glob(stem + '.*')):
+        if model in ('bry88aa151k', 'bry88bba15g') and not require_variants and not any(directory.glob(stem + '.*')):
             continue
         if model == 'daikin':
+            if legacy_daikin(tag) and any(directory.glob('daikin_BRY88AX151K.*')):
+                stem = 'daikin_BRY88AX151K'
             if legacy and not any(directory.glob(stem + '.*')):
                 stem = 'phicomm_daikin'
             if not require_variants and not any(directory.glob(stem + '.*')):
                 continue
         files = downloads(directory, tag, stem, legacy)
-        if model in ('daikin','bry88bba15g') and not tag.startswith('v0.'):
+        if model in ('daikin', 'bry88aa151k', 'bry88bba15g') and not tag.startswith('v0.'):
             verify_daikin_assets(directory, files, tag, commit, 'full', keyring_path, model)
         item = {**files.get('signed', files['raw']), 'downloads': files, 'release_log': release['notes']}
         if not tag.startswith('v0.') or (model != 'daikin' and include_slim):
@@ -81,12 +83,12 @@ def make(tag, commit, directory, notes, legacy=False, require_variants=False, ke
                     raise ValueError('historical tag/source differ in build inputs')
                 item.update(source_commit=source, source_relation='documentation_only_difference')
         for variant in variants_for(model, tag)[1:]:
-            variant_stem = asset_stem(model, variant)
+            variant_stem = stem + '-' + variant
             required = require_variants or (variant == 'no-frontend-resources' and include_slim)
             if not required and not any(directory.glob(variant_stem + '.*')):
                 continue
             files = downloads(directory, tag, variant_stem, legacy)
-            if model in ('daikin','bry88bba15g') and not tag.startswith('v0.'):
+            if model in ('daikin', 'bry88aa151k', 'bry88bba15g') and not tag.startswith('v0.'):
                 verify_daikin_assets(directory, files, tag, commit, variant, keyring_path, model)
             item.setdefault('variants', {})[variant] = {
                 **files.get('signed', files['raw']), 'firmware_variant': variant,

@@ -4,19 +4,27 @@
 #include <math.h>
 
 namespace daikin {
-// G1/G2 stock image: PM 0x400e6408, CO2 0x400e6284,
+// G2 stock image: PM 0x400e6408, CO2 0x400e6284,
 // HCHO 0x4012b038; final publication limits in 0x400e6188.
 inline float stockTemperatureFactor(float rawTemperature,bool fresh) {
   return fresh&&rawTemperature>28.0f?1.0f-(rawTemperature-28.0f)/100.0f:1.0f;
 }
 inline uint16_t compensatePm25(uint16_t raw,float rawTemperature,bool freshTemperature) {
+#ifdef IOTCLOUD_DAIKIN_G1
+  const float p=raw;
+#else
   const float p=raw<1?1:(raw>1000?1000:raw);
+#endif
   const float corrected=(p+0.0013f*p*p-0.0357f*p+5.2954f)*stockTemperatureFactor(rawTemperature,freshTemperature);
   return uint16_t(fminf(300.0f,fmaxf(1.0f,corrected)));
 }
 inline uint16_t compensateCo2(uint16_t raw,float rawTemperature,bool freshTemperature) {
+#ifdef IOTCLOUD_DAIKIN_G1
+  return uint16_t(raw*stockTemperatureFactor(rawTemperature,freshTemperature));
+#else
   const float p=raw<400?400:(raw>3000?3000:raw);
   return uint16_t(fminf(3000.0f,fmaxf(400.0f,p*stockTemperatureFactor(rawTemperature,freshTemperature))));
+#endif
 }
 inline float compensateHcho(uint16_t ppb) {
   const float x=ppb/1000.0f*1.25f;

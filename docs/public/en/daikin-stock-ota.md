@@ -1,6 +1,8 @@
 # Daikin BRY88AB151K: migrate through stock OTA
 
-In [Firmware & resources]({{SITE_URL}}en/#releases), select the latest compatible stable release for **Daikin air quality detector (G1/G2)**, the `full` variant and **Native OTA**. The stock sender accepts newer images meeting the format and size limits below; installing the old `0.9.21-dirty` transition image first is unnecessary. RC builds are for beta testing.
+This procedure applies to G2 BRY88AB151K. Use the AX filename printed in the checksum list for historical releases. See [G1 serial installation](daikin-g1-guide) for AA.
+
+In [Firmware & resources]({{SITE_URL}}en/#releases), select the latest compatible stable release for **Daikin air quality detector (G2)**, the `full` variant and **Native OTA**. The stock sender accepts newer images meeting the format and size limits below; installing the old `0.9.21-dirty` transition image first is unnecessary. RC builds are for beta testing.
 
 Choose your computer’s operating system below. Checking the file and uploading will both show matching commands. On Windows, use PowerShell; on macOS or Linux, use Terminal. Without JavaScript, all commands remain visible.
 
@@ -17,11 +19,11 @@ Stock OTA listens on TCP 8555 after entering update mode. It writes the inactive
 ## 2. Download and check the files
 
 - [Python sender](../assets/tools/daikin-stock-ota/daikin_stock_ota.py).
-- In [Firmware & resources]({{SITE_URL}}en/#releases), select Daikin G1/G2, the latest compatible stable release and the `full` variant. Download `daikin_BRY88AX151K.ota.bin.raw` and `SHA256SUMS` from that same release. Use the actual published filename if it differs.
+- In [Firmware & resources]({{SITE_URL}}en/#releases), select Daikin G2, the latest compatible stable release and the `full` variant. Download `daikin_BRY88AB151K.ota.bin.raw` and `SHA256SUMS` from that same release. Use the actual published filename if it differs.
 
 Keep all three files in one directory. **Stock installation requires a native application image, not `.all.bin`, a full-flash backup, `.ota.bin.signed`, the `hub` variant or G3 firmware.** Each stock application slot is **1,572,864 bytes (1.5 MiB)**; that limit remains after migration. The sender checks SHA-256, ESP32 image format and size.
 
-Replace `SHA256_FROM_MANIFEST` below with the **64-character SHA-256** on the `daikin_BRY88AX151K.ota.bin.raw` line in your downloaded `SHA256SUMS`. Do not reuse the old tutorial image's digest.
+Replace `SHA256_FROM_MANIFEST` below with the **64-character SHA-256** on the `daikin_BRY88AB151K.ota.bin.raw` line in your downloaded `SHA256SUMS`. Do not reuse the old tutorial image's digest.
 
 Open a terminal in the download directory and check the file without contacting the device.
 
@@ -30,7 +32,7 @@ Open a terminal in the download directory and check the file without contacting 
 Windows PowerShell:
 
 ```powershell
-py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
+py -3 .\daikin_stock_ota.py .\daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
 ```
 
 <!-- /os -->
@@ -40,7 +42,7 @@ py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FRO
 macOS / Linux:
 
 ```sh
-python3 ./daikin_stock_ota.py ./daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
+python3 ./daikin_stock_ota.py ./daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --check-only
 ```
 
 <!-- /os -->
@@ -113,7 +115,7 @@ Confirm that the computer is connected to your device's hotspot, then run the se
 Windows PowerShell:
 
 ```powershell
-py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
+py -3 .\daikin_stock_ota.py .\daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
 ```
 
 <!-- /os -->
@@ -123,7 +125,7 @@ py -3 .\daikin_stock_ota.py .\daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FRO
 macOS / Linux:
 
 ```sh
-python3 ./daikin_stock_ota.py ./daikin_BRY88AX151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
+python3 ./daikin_stock_ota.py ./daikin_BRY88AB151K.ota.bin.raw --sha256 SHA256_FROM_MANIFEST --version SV.02.00.01.21
 ```
 
 <!-- /os -->
@@ -143,7 +145,7 @@ Wait for the final `OK` and reboot. The sender waits for each length ACK and sep
 
 ## 7. Verify the community application
 
-After boot, join the open hotspot **`BRY88AX151K-AP-<last six MAC digits in uppercase>`** and open **http://192.168.0.1/**. Check the model, device ID and that the version matches your selected download, then configure router Wi-Fi, a management password and MQTT. Once connected to your router, use its assigned IP.
+After boot, join the open hotspot **`BRY88AB151K-AP-<last six MAC digits in uppercase>`** and open **http://192.168.0.1/**. Check the model, device ID and that the version matches your selected download, then configure router Wi-Fi, a management password and MQTT. Once connected to your router, use its assigned IP.
 
 Check readings after sensor warm-up. CO₂ may take longer; devices without a formaldehyde sensor have no HCHO reading.
 
@@ -153,7 +155,7 @@ The stock bootloader and partition table remain, and the application starts from
 
 The old `daikin-bry88ab.application.bin` attachment is a fixed `0.9.21-2cfd89-dirty` snapshot. It is not the current release. Join its `DAIKIN-<last six MAC digits>` hotspot, open `http://192.168.4.1/` and configure router Wi-Fi first.
 
-From [Downloads]({{SITE_URL}}en/#releases), obtain the latest compatible stable Daikin G1/G2 `full` image, `daikin_BRY88AX151K.ota.bin.raw`, and its matching checksums. Verify it and install it through the old WebUI's local firmware upload. That old version accepts a native application image; after installing a version supporting signatures, use `.ota.bin.signed` for normal updates as described in [Firmware updates](firmware-update). Keep power connected. After reboot, check the version, sensor readings and network settings. The new recovery hotspot and address follow the format at the start of this section.
+From [Downloads]({{SITE_URL}}en/#releases), obtain the latest compatible stable Daikin G2 `full` image, `daikin_BRY88AB151K.ota.bin.raw`, and its matching checksums. Verify it and install it through the old WebUI's local firmware upload. That old version accepts a native application image; after installing a version supporting signatures, use `.ota.bin.signed` for normal updates as described in [Firmware updates](firmware-update). Keep power connected. After reboot, check the version, sensor readings and network settings. The new recovery hotspot and address follow the format at the start of this section.
 
 ## 8. Troubleshooting and recovery
 

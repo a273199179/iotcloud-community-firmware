@@ -65,10 +65,12 @@ static void discovery(){
   const char *classes[]={"pm25","carbon_dioxide","temperature","humidity","volatile_organic_compounds_parts","","pm10"};
   for(unsigned i=0;i<SENSOR_COUNT;i++){
     if(!sensorPresent(i)){publish(haRoot+keys[i]+"/config","");continue;}
-    DynamicJsonDocument doc(1536);doc["name"]=ph_i18n(String(config["device"]["language"]|"zh-CN")=="en"?PH_LANG_EN:PH_LANG_ZH,(const char *const[]){"PM2.5","二氧化碳","温度","湿度","总挥发性有机物","甲醛","PM10"}[i],(const char *const[]){"PM2.5","Carbon dioxide","Temperature","Humidity","TVOC","Formaldehyde","PM10"}[i]);doc["unique_id"]=encoded+"_daikin_"+deviceId+"_"+keys[i];
+    DynamicJsonDocument doc(1536);doc["name"]=ph_i18n(String(config["device"]["language"]|"zh-CN")=="en"?PH_LANG_EN:PH_LANG_ZH,(const char *const[]){"PM2.5","二氧化碳","温度","湿度",daikin::gasNameZh,"甲醛","PM10"}[i],(const char *const[]){"PM2.5","Carbon dioxide","Temperature","Humidity",daikin::gasName,"Formaldehyde","PM10"}[i]);doc["unique_id"]=encoded+"_daikin_"+deviceId+"_"+keys[i];
     doc["state_topic"]=mqttRoot+"/ha/state";doc["availability_topic"]=mqttRoot+"/availability";
     doc["value_template"]=String("{{ value_json.sensors.")+keys[i]+".value if value_json.sensors."+keys[i]+".valid else 'None' }}";
-    doc["unit_of_measurement"]=units[i];if(*classes[i])doc["device_class"]=classes[i];doc["state_class"]="measurement";doc["expire_after"]=30;
+    if(*units[i])doc["unit_of_measurement"]=units[i];
+    if(*units[i]&&*classes[i])doc["device_class"]=classes[i];
+    doc["state_class"]="measurement";doc["expire_after"]=30;
     JsonObject dev=doc.createNestedObject("device");dev["identifiers"]=encoded+"_daikin_"+deviceId;dev["name"]=daikin::productName(config["device"]["name"].as<const char *>());dev["model"]=hardwareModel;dev["manufacturer"]="Daikin";dev["sw_version"]=version;
     String text;serializeJson(doc,text);publish(haRoot+keys[i]+"/config",text);
   }

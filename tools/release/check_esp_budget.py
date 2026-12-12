@@ -71,10 +71,12 @@ def loop_stack_frame(disassembly):
 
 
 def measure(build, partitions, size_tool, variant, layout='stock', objdump_tool=None):
-    if variant not in ('full', 'hub', 'g3'):
+    if variant not in ('full', 'hub', 'g1', 'g3'):
         raise ValueError('Unknown firmware variant')
     if layout not in ('stock', 'wired'):
         raise ValueError('Unknown OTA partition layout')
+    if variant == 'g1' and layout != 'wired':
+        raise ValueError('G1 stock partition sizes have not been verified')
     build = Path(build)
     application = build / 'firmware.bin'
     elf = build / 'firmware.elf'
@@ -88,15 +90,18 @@ def measure(build, partitions, size_tool, variant, layout='stock', objdump_tool=
     # G3 has a different factory partition table and a resident screen bridge.
     # Keep its measured RAM ceiling separate from the G1/G2 full/Hub budget.
     stock_capacity = G3_STOCK_OTA_SLOT_BYTES if variant == 'g3' else STOCK_OTA_SLOT_BYTES
+    if variant == 'g1':
+        stock_capacity = None
     ram_limit = G3_STATIC_RAM_LIMIT if variant == 'g3' else STATIC_RAM_LIMIT
     capacity = min(configured_capacity, stock_capacity) if layout == 'stock' else configured_capacity
     ram = static_ram(subprocess.check_output([str(size_tool), '-A', str(elf)], text=True))
-    report = dict(schema=1, model='bry88bba15g' if variant == 'g3' else 'daikin', firmware_variant=variant,
+    model = {'g1': 'bry88aa151k', 'g3': 'bry88bba15g'}.get(variant, 'daikin')
+    report = dict(schema=1, model=model, firmware_variant=variant,
                   application_bytes=len(image), application_sha256=hashlib.sha256(image).hexdigest(),
                   elf_sha256=hashlib.sha256(elf_body).hexdigest(), ota_layout=layout,
                   ota_slot_bytes=capacity, configured_ota_slot_bytes=configured_capacity,
                   stock_ota_slot_bytes=stock_capacity,
-                  stock_ota_compatible=len(image) + FLASH_RESERVE <= min(configured_capacity, stock_capacity),
+                  stock_ota_compatible=None if stock_capacity is None else len(image) + FLASH_RESERVE <= min(configured_capacity, stock_capacity),
                   wired_ota_compatible=len(image) + FLASH_RESERVE <= configured_capacity,
                   flash_reserve_bytes=FLASH_RESERVE, static_ram_bytes=ram,
                   static_ram_limit_bytes=ram_limit)
@@ -130,7 +135,7 @@ def measure(build, partitions, size_tool, variant, layout='stock', objdump_tool=
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--variant', choices=['full', 'hub', 'g3'], required=True)
+    parser.add_argument('--variant', choices=['full', 'hub', 'g1', 'g3'], required=True)
     parser.add_argument('--build-dir', type=Path)
     parser.add_argument('--partitions', type=Path, default=ROOT / 'DAIKIN/partitions.csv')
     parser.add_argument('--layout', choices=['stock', 'wired'], default='stock',
@@ -141,7 +146,7 @@ if __name__ == '__main__':
                         help='Default: the Xtensa objdump beside --size-tool; required for the Hub loop frame gate')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    build = args.build_dir or ROOT / 'DAIKIN/.pio/build' / {'full': 'bry88ab', 'hub': 'bry88ab-hub', 'g3': 'bry88bba15g'}[args.variant]
+    build = args.build_dir or ROOT / 'DAIKIN/.pio/build' / {'g1': 'bry88aa', 'full': 'bry88ab', 'hub': 'bry88ab-hub', 'g3': 'bry88bba15g'}[args.variant]
     failure = None
     try:
         report = measure(build, args.partitions, args.size_tool, args.variant, args.layout, args.objdump_tool)

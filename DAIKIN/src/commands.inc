@@ -1,4 +1,5 @@
 #include "product_name.h"
+#include "board.h"
 #include "diagnostics_ids.h"
 #include "device_name.h"
 static void otaPartitionStatus(JsonObject out){
@@ -25,6 +26,9 @@ static void buildBusinessState(JsonObject out,uint32_t now){
   out["model"]="daikin";out["firmware_variant"]=DAIKIN_VARIANT;out["hardware_model"]=hardwareModel;out["pm_sensor"]=pmModel;
   out["migration_state"]=configRecovery?"confirmation_required":"ready";out["language"]=config["device"]["language"]|"zh-CN";out["name"]=daikin::productName(config["device"]["name"].as<const char *>());out["device_id"]=deviceId;out["version"]=version;
   out["co2_warmup_seconds_remaining"]=!co2Module.warmed&&now<180000?(180000-now+999)/1000:0;
+#ifdef IOTCLOUD_DAIKIN_G1
+  out["voc_warmup_seconds_remaining"]=gas.warmupSeconds(now);
+#endif
   JsonObject co2=out.createNestedObject("co2_diagnostics");
   co2["calibration_available"]=co2Module.canCalibrate(now);
   co2["cooldown_seconds"]=co2Module.cooldown(now);
@@ -34,13 +38,13 @@ static void buildBusinessState(JsonObject out,uint32_t now){
   if(co2Module.attempted){calibration["reference_ppm"]=co2Module.target;calibration["requested_ms"]=co2Module.requestedAt;}
   if(co2Module.calibration==daikin::CM1106::Acknowledged||co2Module.calibration==daikin::CM1106::Timeout)calibration["completed_ms"]=co2Module.completedAt;
   JsonObject climate=out.createNestedObject("climate_compensation");
-  climate["temperature_offset"]=config["climate"]["temperature_offset"]|4.9f;
-  climate["humidity_offset"]=config["climate"]["humidity_offset"]|0.0f;
+  climate["temperature_offset"]=config["climate"]["temperature_offset"]|daikin::defaultTemperatureOffset;
+  climate["humidity_offset"]=config["climate"]["humidity_offset"]|daikin::defaultHumidityOffset;
   out["button_pressed"]=
 #ifdef IOTCLOUD_BRY88_SCREEN
   false;
 #else
-  digitalRead(34)==LOW;
+  digitalRead(daikin::buttonPin)==LOW;
 #endif
   out["wifi_connected"]=WiFi.status()==WL_CONNECTED;out["ssid"]=config["wifi"]["ssid"]|"";
   out["ip"]=(WiFi.status()==WL_CONNECTED?WiFi.localIP():WiFi.softAPIP()).toString();out["rssi"]=WiFi.RSSI();
@@ -122,6 +126,9 @@ static BusinessStatusKey businessStatusSource(uint32_t now){
 #else
   key.warmup=!co2Module.warmed&&now<180000?(180000-now+999)/1000:0;
 #endif
+#ifdef IOTCLOUD_DAIKIN_G1
+  key.warmup |= gas.warmupSeconds(now) << 16;
+#endif
   key.cooldown=co2Module.cooldown(now);key.available=co2Module.canCalibrate(now);
   key.requested=co2Module.requestedAt;key.completed=co2Module.completedAt;
   key.calibration=unsigned(co2Module.calibration);key.target=co2Module.target;
@@ -140,7 +147,7 @@ static BusinessStatusKey businessStatusSource(uint32_t now){
 #ifdef IOTCLOUD_BRY88_SCREEN
   false;
 #else
-  digitalRead(34)==LOW;
+  digitalRead(daikin::buttonPin)==LOW;
 #endif
 key.mqtt=mqttConnected;key.hcho=hchoPresent;key.indicator=indicator;key.recovery=configRecovery;
 #ifdef IOTCLOUD_HUB
@@ -278,7 +285,7 @@ static void capabilities(JsonObject out){
   out["indicator_rules_supported"]=false;out["co2_calibration_supported"]=false;out["screen_settings_supported"]=true;
 #endif
   out["name_max_bytes"]=63;
-#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN)
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)
   out["ota_variant_conversion"]="full-to-hub";
 #endif
   JsonArray a=out.createNestedArray("actions");for(auto name:actions){

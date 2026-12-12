@@ -3,6 +3,8 @@ set -eu
 cd "$(dirname "$0")"
 variant="${PHICOMM_FIRMWARE_VARIANT:-full}"
 case "$variant" in
+  g1) target=bry88aa ;;
+  g1-mi-home) target=bry88aa-mi-home ;;
   full) target=bry88ab ;;
   hub) target=bry88ab-hub ;;
   g3) target=bry88bba15g ;;

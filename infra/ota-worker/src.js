@@ -7,8 +7,8 @@ export default {
     try {
       let body, type = 'application/json; charset=utf-8', ttl = 60;
       const candidate = path.startsWith('/ota/candidate/');
-      const candidateMatch = path.match(/^\/ota\/candidate\/(tc1|m1|a1|daikin|bry88bba15g|s30)\/(full|no-frontend-resources|fresh-air|fresh-air-no-frontend-resources|hub)\/latest\.(json|msgpack)$/);
-      const current = candidateMatch || path.match(/^\/ota\/v1\/(tc1|m1|a1|daikin|bry88bba15g|s30)\/(full|no-frontend-resources|fresh-air|fresh-air-no-frontend-resources|hub)\/latest\.(json|msgpack)$/);
+      const candidateMatch = path.match(/^\/ota\/candidate\/(tc1|m1|a1|daikin|bry88aa151k|bry88bba15g|s30)\/(full|no-frontend-resources|fresh-air|fresh-air-no-frontend-resources|hub)\/latest\.(json|msgpack)$/);
+      const current = candidateMatch || path.match(/^\/ota\/v1\/(tc1|m1|a1|daikin|bry88aa151k|bry88bba15g|s30)\/(full|no-frontend-resources|fresh-air|fresh-air-no-frontend-resources|hub)\/latest\.(json|msgpack)$/);
       const latest = current || path.match(/^\/ota\/(tc1|m1|a1|daikin)(\/(?:no-frontend-resources|fresh-air|fresh-air-no-frontend-resources))?\/latest\.json$/);
       if (latest) {
         const stable = await env.RELEASES.get(candidate ? 'releases/candidates.json' : 'stable.json');
@@ -28,7 +28,7 @@ export default {
         }
         const original = release.models[latest[1]];
         const variant = current ? current[2] : latest[2] ? latest[2].slice(1) : 'full';
-        if (['bry88bba15g','s30'].includes(latest[1]) && variant !== 'full') return new Response('Not found', {status:404,headers});
+        if (['bry88aa151k','bry88bba15g','s30'].includes(latest[1]) && variant !== 'full') return new Response('Not found', {status:404,headers});
         if (variant === 'hub' && latest[1] !== 'daikin') return new Response('Not found', {status:404,headers});
         if (variant.startsWith('fresh-air') && latest[1] !== 'a1') return new Response('Not found', {status:404});
         if (latest[1] === 'daikin' && !['full','hub'].includes(variant)) return new Response('Not found', {status:404,headers});
@@ -37,7 +37,7 @@ export default {
         if (current && current[3] === 'msgpack') {
           const asset = release.device_manifests?.[`${latest[1]}/${variant}`]?.msgpack;
           if (!asset || !asset.path.startsWith(`/releases/${release.tag}/`) ||
-              !/^\/releases\/v\d+\.\d+\.\d+(?:-rc(?:\.\d+)?)?\/[A-Za-z0-9_.-]+\.latest\.msgpack$/.test(asset.path))
+              !/^\/releases\/v\d+\.\d+\.\d+(?:-rc(?:\.\d+)?|-beta\.\d+)?\/[A-Za-z0-9_.-]+\.latest\.msgpack$/.test(asset.path))
             return new Response('Binary manifest unavailable', {status:404,headers});
           const object = await env.RELEASES.get(asset.path.slice(1));
           if (!object || object.size !== asset.size)
@@ -53,7 +53,7 @@ export default {
         const key = path.slice(1);
         const notesIndex = key === 'releases/notes/index.json';
         const notesManifest = /^releases\/notes\/manifest\.[a-f0-9]{64}\.json$/.test(key);
-        if (key !== 'releases/index.json' && key !== 'releases/candidates.json' && !notesIndex && !notesManifest && !/^releases\/v\d+\.\d+\.\d+(?:-rc(?:\.\d+)?)?\/[A-Za-z0-9_.-]+$/.test(key))
+        if (key !== 'releases/index.json' && key !== 'releases/candidates.json' && !notesIndex && !notesManifest && !/^releases\/v\d+\.\d+\.\d+(?:-rc(?:\.\d+)?|-beta\.\d+)?\/[A-Za-z0-9_.-]+$/.test(key))
           return new Response('Not found', {status:404,headers});
         const object = await env.RELEASES.get(key);
         if (!object) return new Response('Not found', {status:404,headers});

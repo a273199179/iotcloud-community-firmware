@@ -195,7 +195,7 @@ test('explicit candidate selection uses the stable baseline, groups all product 
     assert.deepEqual(calls.at(-1),{source:'',channel:'candidate'});assert.equal(p.field('source').disabled,true);
     assert.deepEqual([...p.field('source').options].map(o=>o.value),['']);
     assert.equal(p.field('from').value,'0.9.27');assert.equal(p.field('to').value,'1.0.0-rc');assert.equal(p.field('candidates').hidden,false);
-    assert.deepEqual([...p.field('candidate-downloads').children].map(n=>n.id),['notes-candidate-m1','notes-candidate-a1','notes-candidate-tc1','notes-candidate-daikin','notes-candidate-bry88bba15g']);
+    assert.deepEqual([...p.field('candidate-downloads').children].map(n=>n.id),['notes-candidate-m1','notes-candidate-a1','notes-candidate-tc1','notes-candidate-bry88aa151k', 'notes-candidate-daikin','notes-candidate-bry88bba15g']);
     const links=[...p.field('candidate-downloads').querySelectorAll('a')];
     assert.equal(links.filter(a=>a.pathname.endsWith('.ota.bin.signed')).length,10);
     assert.ok(links.every(a=>!a.href.includes('phicomm.fjrcn.')));assert.equal(stableHistory.innerHTML,history);

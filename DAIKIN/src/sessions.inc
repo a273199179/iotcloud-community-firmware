@@ -1,3 +1,4 @@
+#include "board.h"
 // Account-scoped MQTT authorizes tokens; UDP can only read an existing grant.
 
 static String sensorRoot;
@@ -7,7 +8,7 @@ static uint32_t sensorDescriptorRevision(){uint32_t mask=0;for(unsigned i=0;i<SE
 static void sensorMetadata(JsonObject out){
   out["schema"]=3;out["device_id"]=deviceId;out["boot"]=sensorBoot;out["descriptor_revision"]=sensorDescriptorRevision();
   JsonObject fields=out.createNestedObject("fields");
-  const char *names[]={"PM2.5","Carbon dioxide","Temperature","Humidity","TVOC","Formaldehyde","PM10"};
+  const char *names[]={"PM2.5","Carbon dioxide","Temperature","Humidity",daikin::gasName,"Formaldehyde","PM10"};
   for(unsigned i=0;i<SENSOR_COUNT;i++)if(sensorPresent(i)){JsonObject field=fields.createNestedObject(keys[i]);field["type"]="number";field["name"]=names[i];field["unit"]=units[i];}
 }
 static void sensorBody(JsonObject out){

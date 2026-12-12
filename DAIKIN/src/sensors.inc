@@ -1,4 +1,7 @@
 #include "sensor_compensation.h"
+#ifdef IOTCLOUD_DAIKIN_G1
+#include "g1_voc.h"
+#endif
 #include <esp_sntp.h>
 #include <time.h>
 
@@ -8,9 +11,12 @@ static bool readI2c(TwoWire &bus,uint8_t address,uint8_t *data,size_t n){
   for(size_t i=0;i<n;i++)data[i]=bus.read();
   return true;
 }
+#ifndef IOTCLOUD_DAIKIN_G1
 static uint8_t crc8(const uint8_t *p){uint8_t c=0xff;for(int i=0;i<2;i++){c^=p[i];for(int b=0;b<8;b++)c=(c&128)?(c<<1)^0x31:c<<1;}return c;}
 
-static daikin::Sample rawTemperature,rawHumidity,rawPm25,rawPm10,rawHcho,rawHchoUg;
+static daikin::Sample rawHcho,rawHchoUg;
+#endif
+static daikin::Sample rawTemperature,rawHumidity,rawPm25,rawPm10;
 static daikin::PmPower pmPower;
 static bool pmLeadingByte=false,pmAwaitingMeasurement=true;
 static uint8_t pmStatus=0;
@@ -70,6 +76,28 @@ static void pollParticulates(uint32_t now){
   readings[PM10].set(particles.pm10,now);
 }
 
+#ifdef IOTCLOUD_DAIKIN_G1
+static daikin::G1Voc gas;
+static daikin::Sample vocVoltage;
+static uint32_t nextVoc = 0;
+static void pollVoc(uint32_t now) {
+  if (!due(now, nextVoc)) return;
+  nextVoc = now + 3000;
+  const uint32_t mv = analogReadMilliVolts(daikin::vocPin);
+  if (mv && mv < 3178) vocVoltage.set(mv, now);
+  else vocVoltage.received = false;
+  unsigned level = 0;
+  if (readings[TEMPERATURE].valid(now) && readings[HUMIDITY].valid(now))
+    level = gas.sample(mv, readings[TEMPERATURE].value, readings[HUMIDITY].value, now);
+  if (level) readings[TVOC].set(level, now);
+  else readings[TVOC].received = false;
+}
+static bool resetSensorCalibration() {
+  gas = daikin::G1Voc();
+  readings[TVOC].received = false;
+  return true;
+}
+#else
 static struct SgpState {
   uint16_t serial[3]={},feature=0,humidity=0;
   bool identity=false,humidityKnown=false,recordLoaded=false,recordPresent=false;
@@ -182,6 +210,7 @@ static bool resetSensorCalibration(){
   sgp.eligible=false;sgp.restored=false;readings[TVOC].received=false;nextSgp=millis();
   return true;
 }
+#endif
 static void sensorDiagnostics(JsonObject out){
   const uint32_t now=millis();const uint64_t utc=sensorUtc();
   out["clock_trusted"]=utc!=0;
@@ -193,6 +222,11 @@ static void sensorDiagnostics(JsonObject out){
   pm["status"]=pmStatus;pm["mode"]=pmPower.mode;pm["night_active"]=pmPower.night;
   pm["warming"]=pmPower.mode==5&&!pmPower.canRead(now);pm["frame_errors"]=pmFrameErrors;
   pm["leading_byte"]=pmLeadingByte;
+#ifdef IOTCLOUD_DAIKIN_G1
+  JsonObject voc=out.createNestedObject("tgs2602");
+  if(vocVoltage.valid(now))voc["millivolts"]=vocVoltage.value;
+  voc["warming"]=gas.filtered>0&&!gas.baseline;
+#else
   JsonObject hcho=out.createNestedObject("hcho_raw");
   if(rawHcho.received){hcho["ppb"]=rawHcho.value;hcho["ug_m3"]=rawHchoUg.value;hcho["age_ms"]=uint32_t(now-rawHcho.at);}
   JsonObject gas=out.createNestedObject("sgp30");
@@ -203,15 +237,17 @@ static void sensorDiagnostics(JsonObject out){
   if(sgp.recordPresent&&utc&&utc>=sgp.record.savedUtc)gas["baseline_age_s"]=utc-sgp.record.savedUtc;
   gas["errors"]=sgp.errors;gas["storage_errors"]=sgp.storageErrors;
   if(sgp.identity){char serial[13];snprintf(serial,sizeof(serial),"%04x%04x%04x",sgp.serial[0],sgp.serial[1],sgp.serial[2]);gas["serial"]=serial;gas["feature_set"]=sgp.feature;}
+#endif
 }
 static void pollSensors(uint32_t now){
-  static bool warmedUp=false;warmedUp=warmedUp||now>=180000;
   pollSensorClock();pollPmPower(now);
   while(co2Uart.available())co2Module.push(co2Uart.read(),now);
   uint8_t command[6];size_t commandSize=co2Module.poll(now,command);
   if(commandSize){while(co2Uart.available())co2Uart.read();co2Uart.write(command,commandSize);}
   if(!co2Module.valid(now))readings[CO2].received=false;
   else if(rawTemperature.valid(now))readings[CO2].set(daikin::compensateCo2(co2Module.raw,rawTemperature.value,true),co2Module.measuredAt);
+#ifndef IOTCLOUD_DAIKIN_G1
+  static bool warmedUp=false;warmedUp=warmedUp||now>=180000;
   while(hchoUart.available()){
     uint8_t b=hchoUart.read();if(!hchoWaiting)continue;
     if(hchoUsed==0&&b!=0xff)continue;
@@ -219,6 +255,7 @@ static void pollSensors(uint32_t now){
     if(hchoUsed==9){uint16_t v;if(daikin::ch2o(hchoFrame,9,v)){hchoPresent=true;rawHcho.set(v,now);rawHchoUg.set((uint16_t(hchoFrame[2])<<8)|hchoFrame[3],now);if(warmedUp)readings[HCHO].set(daikin::compensateHcho(v),now);}hchoUsed=0;hchoWaiting=false;}
   }
   if(hchoWaiting&&uint32_t(now-hchoSent)>500){hchoUsed=0;hchoWaiting=false;}
+#endif
   if(due(now,nextSample)){
     nextSample=now+5000;
     // Sample HDC first: OEM PM/CO2 use raw T, SGP uses the corrected T/RH.
@@ -229,7 +266,7 @@ static void pollSensors(uint32_t now){
         const float t=((th[0]<<8)|th[1])*165.0f/65536.0f-40;
         const float h=((th[2]<<8)|th[3])*100.0f/65536.0f;
         float compensatedT,compensatedH;
-        if(daikin::compensateClimate(t,h,compensatedT,compensatedH,config["climate"]["temperature_offset"]|4.9f,config["climate"]["humidity_offset"]|0.0f)){
+        if(daikin::compensateClimate(t,h,compensatedT,compensatedH,config["climate"]["temperature_offset"]|daikin::defaultTemperatureOffset,config["climate"]["humidity_offset"]|daikin::defaultHumidityOffset)){
           rawTemperature.set(t,now);rawHumidity.set(h,now);
           readings[TEMPERATURE].set(compensatedT,now);readings[HUMIDITY].set(compensatedH,now);
         }
@@ -238,9 +275,15 @@ static void pollSensors(uint32_t now){
     pollParticulates(now);
     if(rawPm25.valid(now)&&rawTemperature.valid(now))
       readings[PM25].set(daikin::compensatePm25(uint16_t(rawPm25.value),rawTemperature.value,true),rawPm25.at);
+#ifndef IOTCLOUD_DAIKIN_G1
     const uint8_t hchoQuery[]={0xff,1,0x86,0,0,0,0,0,0x79};
     while(hchoUart.available())hchoUart.read();
     hchoUart.write(hchoQuery,9);hchoSent=now;hchoWaiting=true;hchoUsed=0;
+#endif
   }
+#ifdef IOTCLOUD_DAIKIN_G1
+  pollVoc(now);
+#else
   pollSgp(now);
+#endif
 }

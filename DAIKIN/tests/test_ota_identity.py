@@ -98,7 +98,7 @@ static std::string response;
 static std::map<std::string,std::string> requestHeaders,responseHeaders;
 static daikin::FirmwareIdentity daikin_target;
 // This harness exercises G1/G2 full and Hub. G3 has its own signed OTA suite.
-static constexpr unsigned otaModel=4;
+static unsigned otaModel;
 struct Prefs {bool signedImage=false;void putBool(const char *key,bool value){if(strcmp(key,"ota_signed"))abort();signedImage=value;preferencesWrites++;}};
 static Prefs prefs;
 static char webPassword[33]={};
@@ -180,7 +180,9 @@ static esp_err_t esp_ota_set_boot_partition(const esp_partition_t *){
 static void initialize(int hub,int failure,int authorizedRequest){
   const daikin::FirmwareIdentity full={"BRY88AB151K","PHICOMM-DAIKIN-1:full"};
   const daikin::FirmwareIdentity bridge={"BRY88AB151K","PHICOMM-DAIKIN-1:hub"};
-  daikin_target=hub?bridge:full;
+  const daikin::FirmwareIdentity aa={"BRY88AA151K","PHICOMM-DAIKIN-1:full"};
+  daikin_target=hub==2?aa:hub?bridge:full;
+  otaModel=hub==2?7:4;
   memset(&self,0,sizeof self);strcpy(self.project_name,"arduino-lib-builder");
   fault=failure;statusCode=erases=writes=reads=ends=activations=aborts=preferencesWrites=bytesAtErase=0;
   erasedTo=maximumErase=burst=maximumBurst=0;sequential=sectorErases=yields=0;
@@ -267,7 +269,7 @@ extern "C" int count(int which){
 
     def upload(self, image, variant='full', unsigned=False, chunk=1024, declared=-1, fault=0, allow=True,
                capacity=8192):
-        status = self.lib.upload(image, len(image), variant == 'hub', unsigned, chunk, declared, fault, allow, capacity)
+        status = self.lib.upload(image, len(image), {'full':0,'hub':1,'g1':2}[variant], unsigned, chunk, declared, fault, allow, capacity)
         self.assertEqual(self.lib.count(7), 0, 'OTA busy state leaked')
         if status != 202:
             self.assertEqual(self.lib.count(4), 0, 'Rejected upload activated a partition')
@@ -286,6 +288,19 @@ extern "C" int count(int which){
             self.assertEqual(self.lib.count(6), 999 if busy == 4 else 0)
             self.assertEqual(self.lib.count(8), 0, 'Rejected conversion persisted metadata')
         return status
+
+    def test_g1_and_g2_reject_each_other_before_erase(self):
+        ab = self.image('full')
+        aa = ab[:288] + b'BRY88AA151K'.ljust(32, b'\0') + ab[320:]
+        for board, package_model, own, other in [('g1', 'bry88aa151k', aa, ab), ('full', 'daikin', ab, aa)]:
+            with self.subTest(board=board):
+                signed = package.sign(own, package_model, '1.0.0', 'a' * 40, self.key)
+                self.assertEqual(self.upload(signed, board), 202)
+                self.assertEqual(self.upload(own, board, unsigned=True), 202)
+                wrong = package.sign(other, package_model, '1.0.0', 'a' * 40, self.key)
+                for data, unsigned in [(wrong, False), (other, True)]:
+                    self.assertNotEqual(self.upload(data, board, unsigned), 202)
+                    self.assertEqual(self.lib.count(0), 0)
 
     def test_same_variant_signed_and_unsigned(self):
         for variant in ('full', 'hub'):
@@ -520,7 +535,7 @@ class PackageIdentity(unittest.TestCase):
                             'Path(sys.argv[sys.argv.index("-o")+1]).write_bytes(b"factory")\n')
             result = subprocess.run([sys.executable, str(project / 'package.py')],
                                     env={**os.environ, 'PHICOMM_FIRMWARE_VARIANT': variant,
-                                         'PLATFORMIO_CORE_DIR': str(core)}, capture_output=True, text=True)
+                                         'PLATFORMIO_BUILD_DIR': str(build.parent), 'PLATFORMIO_CORE_DIR': str(core)}, capture_output=True, text=True)
             out = root / ('build/daikin-release' if variant == 'full' else 'build/daikin-hub-release')
             if accepted:
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -555,7 +570,7 @@ class VariantHttpSurface(unittest.TestCase):
         capabilities = 'static const char *actions[]=' + commands.split(
             'static const char *actions[]=', 1)[1].split('static bool knownFields(', 1)[0]
         main = (ROOT / 'DAIKIN/src/main.cpp').read_text()
-        guard = '#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN)\n'
+        guard = '#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)\n'
         registration = guard + '    httpd_uri_t convert=' + main.split(
             guard + '    httpd_uri_t convert=', 1)[1].split('#endif', 1)[0] + '#endif\n'
         codec = codec_source()
@@ -569,12 +584,12 @@ class VariantHttpSurface(unittest.TestCase):
 #include <string>
 #include <vector>
 static const char *deviceId="9c9c1ff76748",*version="1.0.0-rc.4";
-static constexpr const char *hardwareModel="BRY88AX151K";
+static constexpr const char *hardwareModel="BRY88AB151K";
 static bool configRecovery=false,hchoPresent=false;
 static DynamicJsonDocument config(4096);
 #include "capabilities.inc"
 static std::vector<std::string> routes;
-#ifndef IOTCLOUD_HUB
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_DAIKIN_G1)
 enum {HTTP_POST,HTTP_OPTIONS};
 struct httpd_uri_t {const char *uri;int method;int (*handler)(void *);};
 static int convertHandler(void *){return 0;}
@@ -593,10 +608,12 @@ int main(){
   serializeJson(result,std::cout);
 }
 ''')
-            for variant in ('full', 'hub'):
-                with self.subTest(variant=variant):
-                    binary = directory / variant
+            for board, variant in [('g1', 'full'), ('g2', 'full'), ('g2', 'hub')]:
+                with self.subTest(board=board, variant=variant):
+                    binary = directory / (board + variant)
                     defines = ['-DDAIKIN_VARIANT="' + variant + '"']
+                    if board == 'g1':
+                        defines.append('-DIOTCLOUD_DAIKIN_G1')
                     if variant == 'hub':
                         defines.append('-DIOTCLOUD_HUB')
                     subprocess.run(['c++', '-std=c++11', '-Wall', '-Wextra', '-Werror',
@@ -606,7 +623,7 @@ int main(){
                     for key,value in {'device_id':'9c9c1ff76748','model':'daikin','firmware_version':'1.0.0-rc.4','variant':variant}.items():
                         self.assertEqual(result['capabilities'][key],value)
                     self.assertEqual(result['capabilities']['sensor_session_protocol'],3)
-                    if variant == 'full':
+                    if board == 'g2' and variant == 'full':
                         self.assertEqual(result['capabilities']['ota_variant_conversion'], 'full-to-hub')
                         self.assertEqual(result['routes'], ['POST /api/v1/ota/convert',
                                                             'OPTIONS /api/v1/ota/convert'])

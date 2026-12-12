@@ -1,6 +1,14 @@
-# DAIKIN BRY88AX151K 空气检测仪通用固件
+# DAIKIN G1 / G2 空气检测仪固件
 
-为 DAIKIN BRY88AX151K 的 ESP32 / 4MB Flash 板构建通用固件（已测试 BRY88AB151K 接线），复用本项目锁定的离线前端公共组件、设置页及 HTTP 命令封装。PM2005 / PM2105 使用**同一个镜像**，按收到的 I²C 帧格式识别；甲醛模块运行时自动探测，无需构建开关。`BRY88AX151K` 是 `BRY88AA151K / BRY88AB151K` 的统配名称；本次真机测试和原厂串口备份来自 BRY88AB151K。
+G1 `BRY88AA151K` 和 G2 `BRY88AB151K` 共用网络服务、网页和 PM2005 / PM2105 自动识别逻辑，按板型分别打包。旧版 AX 镜像的内部标识为 AB。默认构建 G2，Hub 仅支持 G2。
+
+## G1 实验版
+
+执行 `PHICOMM_FIRMWARE_VARIANT=g1 ./DAIKIN/build.sh`，产物位于 `build/daikin-g1-release/`。首次安装使用 AA 完整镜像，见 [G1 指南](../docs/public/daikin-g1-guide.md)。
+
+HDC1080 和 PM 共用 SDA23 / SCL22，CO₂ 串口为 RX16 / TX17。配网键 GPIO19，CO₂ 灯 GPIO5。GPIO34 每 3 秒采集 TGS2602 电压，预热 5 分钟后输出 `voc_level`（1、2、4）。默认温度减 2 °C，湿度加 1 %RH。传感器曲线与补偿表参考 [daikin-air-sensor 的 G1 补偿数据](https://github.com/loke-duan/daikin-air-sensor/blob/main/components/daikin_air_core/stock_compensation.h)。ADC 电压和等级变化待实机核对。
+
+## G2 接线
 
 硬件资料参考 [daikin-air-sensor](https://github.com/louliangsheng/daikin-air-sensor/tree/9519f2916563a4f2d1718b2f0db825169192af82)，包括 UART/I²C 引脚和模块协议。这里重新实现驱动与网络服务，不依赖 ESPHome，也不复制上游第三方头文件。
 
@@ -54,7 +62,7 @@ G3 将 Arduino 2.0.17 作为 ESP-IDF 4.4.7 组件构建，SDK 参数来自 `sdkc
 
 `CMakeLists.txt` 为 G3 移植有界的轻睡眠 tick 补偿修复，避免实机出现的 `vTaskStepTick` 断言。修复只作用于构建目录的 SDK 源码副本，并校验原始源码摘要。
 
-G1/G2 原厂 SensorKit2 的 `esp_clk_init` 在 `0x400d1f2e` 选择 240 MHz；社区普通版和 Hub 版保持该频率。G3 原厂使用 10–80 MHz 与自动轻睡眠，社区按该配置运行，通过 GPIO2 唤醒输入和 UART APB 锁协调屏幕通信。Wi-Fi 使用最小 modem sleep。串口时钟、屏幕 MCU 空闲等待及验证接口见 [G3 开发资料](../docs/public/daikin-g3-development.md#电源与-ota-调度)。
+G2 原厂 SensorKit2 的 `esp_clk_init` 在 `0x400d1f2e` 选择 240 MHz；社区普通版和 Hub 版保持该频率。G3 原厂使用 10–80 MHz 与自动轻睡眠，社区按该配置运行，通过 GPIO2 唤醒输入和 UART APB 锁协调屏幕通信。Wi-Fi 使用最小 modem sleep。串口时钟、屏幕 MCU 空闲等待及验证接口见 [G3 开发资料](../docs/public/daikin-g3-development.md#电源与-ota-调度)。
 
 G3 的项目名称保留 `arduino-lib-builder`，保持已安装固件检查的 OTA 应用描述；目标与变体描述继续固定在原偏移，分区布局保持原样。Hub 保留已有 LTO 构建，以容纳完整前端及原厂 OTA 余量。
 
@@ -68,16 +76,17 @@ G3 每秒更新屏幕时钟和提醒状态时，先保留有时限的完整 HTTP
 ./DAIKIN/build.sh
 ```
 
-### G2 / G3 米家独立构建
+### G1 / G2 / G3 米家独立构建
 
-普通版和 Hub 版关闭米家编译配置。G2、G3 可按需构建带米家蓝牙的固件。刷入米家构建后，在 WebUI 的「连接服务」开启「米家蓝牙」。清除配对和允许手机直连位于「通用设置」。
+普通版和 Hub 版关闭米家编译配置。G1、G2、G3 可按需构建带米家蓝牙的固件。刷入米家构建后，在 WebUI 的「连接服务」开启「米家蓝牙」。清除配对和允许手机直连位于「通用设置」。
 
 ```sh
+PHICOMM_FIRMWARE_VARIANT=g1-mi-home ./DAIKIN/build.sh
 PHICOMM_FIRMWARE_VARIANT=mi-home ./DAIKIN/build.sh
 PHICOMM_FIRMWARE_VARIANT=g3-mi-home ./DAIKIN/build.sh
 ```
 
-G2 的产物位于 `build/daikin-mi-home-release/`，G3 的产物位于 `build/daikin-g3-mi-home-release/`。每个目录的 `README.md` 列出对应 OTA、全量镜像和源码链接。米家 SDK 按其独立许可提供。协议与参考项目见 [MIoT BLE SDK](https://github.com/haohaozi328-arch/miot-ble-sdk)、[daikin-t3pro](https://github.com/MYHealer/daikin-t3pro)、[airm_daikin_ss006](https://github.com/Van64-A/airm_daikin_ss006) 和 [daikin-air-sensor](https://github.com/louliangsheng/daikin-air-sensor)。
+G1 的产物位于 `build/daikin-g1-mi-home-release/`，G2 的产物位于 `build/daikin-mi-home-release/`，G3 的产物位于 `build/daikin-g3-mi-home-release/`。每个目录的 `README.md` 列出对应 OTA、全量镜像和源码链接。米家 SDK 按其独立许可提供。协议与参考项目见 [MIoT BLE SDK](https://github.com/haohaozi328-arch/miot-ble-sdk)、[daikin-t3pro](https://github.com/MYHealer/daikin-t3pro)、[airm_daikin_ss006](https://github.com/Van64-A/airm_daikin_ss006) 和 [daikin-air-sensor](https://github.com/louliangsheng/daikin-air-sensor)。
 
 本地开发 Hub 前端时，先在前端仓库用 `VITE_HUB=1` 构建，再明确指定该产物目录。打包器检查 `frontend-build.json` 的 Hub 模式，避免混入 Cloud 页面或旧的默认构建目录；正式锁定归档仍由 `frontend.lock.json` 校验。
 
@@ -98,19 +107,19 @@ G3 的周期刷新和普通 MCU 遥测保留完整的已发布状态，编码完
 
 产物位于 `build/daikin-release/`：
 
-- `daikin_BRY88AX151K.all.bin`：首次串口安装的完整镜像，写入 **0x0**。
-- `daikin_BRY88AX151K.ota.bin`：未签名应用镜像，仅供显式救援入口。
-- 正式发布链生成 `daikin_BRY88AX151K.ota.bin.signed`，日常网页更新使用该签名包。
+- `daikin_BRY88AB151K.all.bin`：首次串口安装的完整镜像，写入 **0x0**。
+- `daikin_BRY88AB151K.ota.bin`：未签名应用镜像，仅供显式救援入口。
+- 正式发布链生成 `daikin_BRY88AB151K.ota.bin.signed`，日常网页更新使用该签名包。
 - `manifest.json`、`SHA256SUMS`：源码版本、前端锁、目标与校验信息。
 
 首次安装前完整备份 Flash。进入下载模式后使用 ESPTool，例如：
 
 ```sh
 python3 -m esptool --chip esp32 --port PORT read_flash 0 0x400000 original.bin
-python3 -m esptool --chip esp32 --port PORT write_flash 0 build/daikin-release/daikin_BRY88AX151K.all.bin
+python3 -m esptool --chip esp32 --port PORT write_flash 0 build/daikin-release/daikin_BRY88AB151K.all.bin
 ```
 
-松开 BOOT0 后复位。连接 `BRY88AX151K-AP-<MAC末六位大写>` 热点（例如 `BRY88AX151K-AP-AABBCC`），访问 `http://192.168.0.1/`，在网络设置中配置 Wi-Fi。热点 IP 和网关均为 `192.168.0.1`，子网掩码为 `255.255.255.0`；首次启动、按键恢复及断网自动重开均使用此配置。Station 稳定两分钟后关闭临时热点；网络不可用时重新开放恢复入口。网页认证用户名为 `admin`，可设置访问密码。
+松开 BOOT0 后复位。连接 `BRY88AB151K-AP-<MAC末六位大写>` 热点（例如 `BRY88AB151K-AP-AABBCC`），访问 `http://192.168.0.1/`，在网络设置中配置 Wi-Fi。热点 IP 和网关均为 `192.168.0.1`，子网掩码为 `255.255.255.0`；首次启动、按键恢复及断网自动重开均使用此配置。Station 稳定两分钟后关闭临时热点；网络不可用时重新开放恢复入口。网页认证用户名为 `admin`，可设置访问密码。
 
 网页默认接受本项目 PHOTA001 / P-256 签名包，产品编号为 4；验证签名后才开始写入 OTA 槽位，并核对 ESP image、应用描述、目标标记以及 Flash 回读 SHA-256。显式未签名救援入口仍保留。不要上传 factory 镜像或其它产品的签名包。当前不提供在线 URL 下载和精简固件；ESP-IDF 的自动故障回滚与刷写掉电尚未实测。显示型号为 AX，应用描述中的 AB 标记保留以兼容已安装固件的 OTA 迁移。
 
