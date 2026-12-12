@@ -17104,6 +17104,185 @@
         "reviewed_utc": "2026-12-12",
         "reviewed_content_sha256": "eaff5b7ea94539b6ce36674ac562c0aed01eaeb132122d7c56e9354c372b28d3"
       }
+    },
+    {
+      "change_id": "daikin-g1-aa",
+      "version": "1.1.1-beta.2",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k"
+        ],
+        "variants": [
+          "full"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G1（BRY88AA151K）实验支持",
+        "en": "Experimental Daikin G1 (BRY88AA151K) support"
+      },
+      "description": {
+        "zh-CN": "新增普通版和米家版，支持温湿度、颗粒物、CO₂ 和 VOC 等级。VOC 预热约 5 分钟，等级为 1、2、4。G1 实机和原厂分区仍待验证。首次安装请先备份 Flash，再用串口将 AA 完整镜像写入 0x0。",
+        "en": "Standard and Mi Home builds show temperature, humidity, particulate matter, CO₂ and VOC levels. VOC readings use levels 1, 2 and 4 after about five minutes of warm-up. G1 hardware and the original partition layout await verification. Back up flash before the first installation and write the AA full image at 0x0 over serial."
+      },
+      "ota_summary": {
+        "zh-CN": "新增普通版和米家版，支持温湿度、颗粒物、CO₂ 和 VOC 等级。VOC 预热约 5 分钟，等级为 1、2、4。G1 实机和原厂分区仍待验证。首次安装请先备份 Flash，再用串口将 AA 完整镜像写入 0x0。",
+        "en": "Standard and Mi Home builds show temperature, humidity, particulate matter, CO₂ and VOC levels. VOC readings use levels 1, 2 and 4 after about five minutes of warm-up. G1 hardware and the original partition layout await verification. Back up flash before the first installation and write the AA full image at 0x0 over serial."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.2:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "917e8c1dd48b7644b5709e2904859cd5d25340f4"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-13",
+        "reviewed_content_sha256": "4366ca0b01bfb65be00434cf134275e1db18fcab90d2e6bb1e8afd164a10b704"
+      }
+    },
+    {
+      "change_id": "daikin-g2-ab",
+      "version": "1.1.1-beta.2",
+      "type": "improvement",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin"
+        ],
+        "variants": [
+          "full",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G2（BRY88AB151K）升级",
+        "en": "Daikin G2 (BRY88AB151K) upgrades"
+      },
+      "description": {
+        "zh-CN": "G2 普通版、Hub 版和米家版文件名由 AX 改回 AB。已安装旧 AX 固件的 G2 可直接上传对应版本的 AB 签名包。G1 和 G2 分开下载，设备会在擦除前拒绝另一型号的 OTA 包。",
+        "en": "G2 standard, Hub and Mi Home filenames now use AB. G2 devices running an older AX build can upload the matching signed AB package directly. G1 and G2 have separate downloads and reject cross-model OTA packages before erasing flash."
+      },
+      "ota_summary": {
+        "zh-CN": "G2 普通版、Hub 版和米家版文件名由 AX 改回 AB。已安装旧 AX 固件的 G2 可直接上传对应版本的 AB 签名包。G1 和 G2 分开下载，设备会在擦除前拒绝另一型号的 OTA 包。",
+        "en": "G2 standard, Hub and Mi Home filenames now use AB. G2 devices running an older AX build can upload the matching signed AB package directly. G1 and G2 have separate downloads and reject cross-model OTA packages before erasing flash."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.2:b003"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "917e8c1dd48b7644b5709e2904859cd5d25340f4"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-13",
+        "reviewed_content_sha256": "2f018367f411d0d8b3ab902a3840f11662963a3cd79c0d8664edbcc73d86a950"
+      }
+    },
+    {
+      "change_id": "beta-downloads-details",
+      "version": "1.1.1-beta.2",
+      "type": "improvement",
+      "component": "service",
+      "scope": {
+        "models": [
+          "tc1",
+          "m1",
+          "a1",
+          "daikin",
+          "bry88bba15g",
+          "s30",
+          "bry88aa151k"
+        ],
+        "variants": [
+          "full",
+          "no-frontend-resources",
+          "fresh-air",
+          "fresh-air-no-frontend-resources",
+          "hub"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "固件下载页",
+        "en": "Firmware downloads"
+      },
+      "description": {
+        "zh-CN": "下载页默认展开测试版，可分别查看版本变化和校验文件。",
+        "en": "The download page opens the beta section by default and shows release changes and checksums separately."
+      },
+      "ota_summary": {
+        "zh-CN": "下载页默认展开测试版，可分别查看版本变化和校验文件。",
+        "en": "The download page opens the beta section by default and shows release changes and checksums separately."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.2:b004"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "49df63d23d42d12c2ecf5cdd8506edded052fe40"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-13",
+        "reviewed_content_sha256": "9d37757cf24407743a29c90491d641ecca3ba348b72716842be7dc15fe118057"
+      }
     }
   ],
   "merges": []
