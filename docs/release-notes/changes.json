@@ -17283,6 +17283,122 @@
         "reviewed_utc": "2026-12-13",
         "reviewed_content_sha256": "9d37757cf24407743a29c90491d641ecca3ba348b72716842be7dc15fe118057"
       }
+    },
+    {
+      "change_id": "daikin-mi-home-ota",
+      "version": "1.1.1-beta.3",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金 G3 米家版在线升级",
+        "en": "Daikin G3 Mi Home online updates"
+      },
+      "description": {
+        "zh-CN": "修复在线升级后变回普通版的问题。旧版用户请先在设备管理页手动上传 `daikin_BRY88BBA15G-mi-home.signed.bin`。此后在线升级只会选择米家版。首个受影响的预编译版本为 v1.1.0-beta.2（2026-12-11）。",
+        "en": "Fixes online updates switching Mi Home devices to the standard edition. On older builds, first upload `daikin_BRY88BBA15G-mi-home.signed.bin` in the device WebUI. Future online updates will select only Mi Home images. The first affected prebuilt release was v1.1.0-beta.2 (2026-12-11)."
+      },
+      "ota_summary": {
+        "zh-CN": "修复在线升级后变回普通版的问题。旧版用户请先在设备管理页手动上传 `daikin_BRY88BBA15G-mi-home.signed.bin`。此后在线升级只会选择米家版。首个受影响的预编译版本为 v1.1.0-beta.2（2026-12-11）。",
+        "en": "Fixes online updates switching Mi Home devices to the standard edition. On older builds, first upload `daikin_BRY88BBA15G-mi-home.signed.bin` in the device WebUI. Future online updates will select only Mi Home images. The first affected prebuilt release was v1.1.0-beta.2 (2026-12-11)."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.3:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "4eed0258c4c39324bd86e567c113ed340c012b64"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-13",
+        "reviewed_content_sha256": "e764be678d3b53e0298c06516e4497daed59d0b91cd966e1287e4bbe1546bb73"
+      }
+    },
+    {
+      "change_id": "daikin-ota-switch",
+      "version": "1.1.1-beta.3",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k",
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "full",
+          "hub",
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金手动切换固件",
+        "en": "Switching Daikin editions manually"
+      },
+      "description": {
+        "zh-CN": "手动上传同型号的目标签名包即可切换版本。G2 支持普通版、米家版和中枢版互切。旧中枢版请先升级到本版中枢固件，再切换。G1 和 G3 支持普通版与米家版互切。",
+        "en": "Upload a signed package for the same model to switch editions. G2 supports Standard, Mi Home and Hub. On an older Hub build, update to this Hub release first. G1 and G3 can switch between Standard and Mi Home."
+      },
+      "ota_summary": {
+        "zh-CN": "手动上传同型号的目标签名包即可切换版本。G2 支持普通版、米家版和中枢版互切。旧中枢版请先升级到本版中枢固件，再切换。G1 和 G3 支持普通版与米家版互切。",
+        "en": "Upload a signed package for the same model to switch editions. G2 supports Standard, Mi Home and Hub. On an older Hub build, update to this Hub release first. G1 and G3 can switch between Standard and Mi Home."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.3:b003"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "cf11ccc69b65e1103bcd020f235cbd997e784c79"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-13",
+        "reviewed_content_sha256": "099df582fd223ded2d11bfad7d1569d7b48eb34f1005a6e12e3921ed50fc3697"
+      }
     }
   ],
   "merges": []
