@@ -190,7 +190,11 @@ static constexpr unsigned otaModel=4;
 #endif
 extern "C" {
 extern const daikin::FirmwareIdentity daikin_target __attribute__((section(".rodata_custom_desc"),used)) = {
+#ifdef PHICOMM_MIOT_BLE
+  DAIKIN_TARGET,"PHICOMM-DAIKIN-1:full","IOT:mi-home"
+#else
   DAIKIN_TARGET,"PHICOMM-DAIKIN-1:" DAIKIN_VARIANT
+#endif
 };
 }
 static char webPassword[33]={};
@@ -517,7 +521,7 @@ void setup(){
 #endif
     httpd_uri_t cmd={};cmd.uri="/api/v1/command";cmd.method=HTTP_POST;cmd.handler=commandHandler;httpd_register_uri_handler(web,&cmd);
     for(auto path:{"/api/v1/ota/upload","/api/v1/ota/upload-unsigned"}){httpd_uri_t ota={};ota.uri=path;ota.method=HTTP_POST;ota.handler=uploadHandler;httpd_register_uri_handler(web,&ota);}
-#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1) && !defined(PHICOMM_MIOT_BLE)
     httpd_uri_t convert={};convert.uri="/api/v1/ota/convert";convert.method=HTTP_POST;convert.handler=convertHandler;httpd_register_uri_handler(web,&convert);
     convert.method=HTTP_OPTIONS;convert.handler=optionsHandler;httpd_register_uri_handler(web,&convert);
 #endif

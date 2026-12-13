@@ -43,6 +43,16 @@ class SignedVariantTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'variant identity'):
                 self.check(signed, other)
 
+    def test_mi_home_uses_a_signed_extension_after_the_legacy_full_descriptor(self):
+        image = self.payload('full')
+        with self.assertRaisesRegex(ValueError, 'variant identity'):
+            self.check(self.signed(image), 'mi-home')
+        image[352:368] = b'IOT:mi-home'.ljust(16, b'\0')
+        signed = self.signed(image)
+        self.check(signed, 'mi-home')
+        with self.assertRaisesRegex(ValueError, 'variant identity'):
+            self.check(signed, 'full')
+
     def test_marker_must_be_at_the_fixed_offset(self):
         for offset in (0, 32, 288, 320, 351):
             image = self.payload('hub')

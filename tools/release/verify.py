@@ -5,7 +5,7 @@ import importlib.util
 from pathlib import Path
 import struct
 
-from products import asset_stem
+from products import DAIKIN_MODELS, MI_HOME_MARKER, asset_stem
 
 spec = importlib.util.spec_from_file_location('release_ota_package', Path(__file__).resolve().parents[1] / 'ota/package.py')
 package = importlib.util.module_from_spec(spec)
@@ -14,12 +14,14 @@ spec.loader.exec_module(package)
 
 def verify_image(payload, model, variant):
     asset_stem(model, variant)
-    if model in ('daikin','bry88aa151k','bry88bba15g'):
+    if model in DAIKIN_MODELS:
+        base = 'full' if variant == 'mi-home' else variant
         target = b'BRY88AB151K' if model == 'daikin' else model.upper().encode()
         if (len(payload) < 352 or payload[0] != 0xe9 or
                 struct.unpack_from('<I', payload, 32)[0] != 0xabcd5432 or
                 payload[288:320] != target.ljust(32, b'\0') or
-                payload[320:352] != ('PHICOMM-DAIKIN-1:' + variant).encode().ljust(32, b'\0')):
+                payload[320:352] != ('PHICOMM-DAIKIN-1:' + base).encode().ljust(32, b'\0') or
+                (payload[352:368] == MI_HOME_MARKER) != (variant == 'mi-home')):
             raise ValueError('DAIKIN image hardware or firmware variant identity mismatch')
 
 

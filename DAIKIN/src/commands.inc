@@ -285,7 +285,7 @@ static void capabilities(JsonObject out){
   out["indicator_rules_supported"]=false;out["co2_calibration_supported"]=false;out["screen_settings_supported"]=true;
 #endif
   out["name_max_bytes"]=63;
-#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1) && !defined(PHICOMM_MIOT_BLE)
   out["ota_variant_conversion"]="full-to-hub";
 #endif
   JsonArray a=out.createNestedArray("actions");for(auto name:actions){

@@ -25,7 +25,7 @@
       {feature: '新功能', improvement: '功能改进', bugfix: '问题修复', security: '安全更新', breaking: '重要变化'};
     const variantLabel = variant => ({full: t('完整版', 'Full'), 'no-frontend-resources': t('精简版（保留配网页）', 'Minimal (setup pages retained)'),
       'fresh-air': t('新风完整版', 'Fresh-air full'), 'fresh-air-no-frontend-resources': t('新风精简版', 'Fresh-air minimal'),
-      hub: t('中枢版', 'Hub')}[variant] || variant);
+      'mi-home': t('米家版', 'Mi Home'), hub: t('中枢版', 'Hub')}[variant] || variant);
     const removers = [];
     function on(node, event, handler) { node.addEventListener(event, handler); removers.push(() => node.removeEventListener(event, handler)); }
     function element(tag, text, className) {
@@ -82,7 +82,7 @@
           const item = release.models[model]; if (!item) continue;
           const list = element('ul');
           for (const [variant, entry] of [['full', item], ...Object.entries(item.variants || {})]) {
-            if (!candidateLink(entry.downloads?.signed, release)) continue;
+            if (variant === 'mi-home' || !candidateLink(entry.downloads?.signed, release)) continue;
             const row = element('li'); row.append(element('b', variantLabel(variant)));
             for (const [kind, label] of [['signed', t('签名 OTA', 'Signed OTA')], ['raw', t('原始 OTA', 'Raw OTA')], ['full', t('完整镜像', 'Full image')]]) {
               const href = candidateLink(entry.downloads[kind], release); if (!href) continue;

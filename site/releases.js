@@ -7,7 +7,7 @@ const siteBase = new URL(document.body.dataset.siteBase || './', location.href);
 const status = document.getElementById('release-status'), source = document.getElementById('source');
 const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n; };
 const categories = {feature: t('新功能', 'Features'), improvement: t('功能改进', 'Improvements'), bugfix: t('问题修复', 'Fixes'), security: t('安全更新', 'Security'), breaking: t('重要变化', 'Breaking changes')};
-const variantLabels = {full: t('完整版', 'Full'), 'no-frontend-resources': t('精简版，保留配网页', 'Compact, with setup page'), 'fresh-air': t('新风版', 'Fresh air'), 'fresh-air-no-frontend-resources': t('新风精简版，保留配网页', 'Compact fresh air, with setup page'), hub: t('中枢版', 'Hub')};
+const variantLabels = {full: t('完整版', 'Full'), 'no-frontend-resources': t('精简版，保留配网页', 'Compact, with setup page'), 'fresh-air': t('新风版', 'Fresh air'), 'fresh-air-no-frontend-resources': t('新风精简版，保留配网页', 'Compact fresh air, with setup page'), 'mi-home': t('米家版', 'Mi Home'), hub: t('中枢版', 'Hub')};
 let generation = 0, active = null;
 function link(label, path, base) { const a = el('a', label); a.href = base + path; a.rel = 'noopener'; return a; }
 function reviewedNotes(release, manifest) {
@@ -36,6 +36,7 @@ const variantDescriptions = {
  'no-frontend-resources': t('仅保留配网页，节省设备存储；日常管理使用平台。', 'Keeps the Wi-Fi setup page and saves flash; use the platform for daily management.'),
  'fresh-air': t('A1 外接新风风机适配，包含完整网页；普通 A1 无需选择。', 'A1 external fresh-air fan support with the full web interface.'),
  'fresh-air-no-frontend-resources': t('A1 新风功能，仅保留配网页。', 'A1 fresh-air support with only the setup page.'),
+ 'mi-home': t('适用于已安装米家版的同型号设备。', 'For the same model running the Mi Home edition.'),
  hub: t('大金中枢功能，需要按中枢说明配置。', 'DAIKIN hub functions; follow the hub setup guide.')
 };
 const fileTypes = {
@@ -176,6 +177,7 @@ function releaseCard(release, snapshot, history = false) {
   box.append(el(history ? 'summary' : 'h3', release.tag));
   box.append(deviceDownload('full', original, native ? '' : snapshot.source, false, !history && release.tag === snapshot.catalog.stable));
   for (const [variant, value] of Object.entries(original.variants || {})) {
+    if (variant === 'mi-home' && document.getElementById('mi-home')?.dataset.tag === release.tag) continue;
     box.append(deviceDownload(variant, value, snapshot.source, true));
   }
   const notes = el('details'); notes.className = 'release-notes';

@@ -92,3 +92,24 @@ test('S30 native RBL metadata follows its channel and rejects signed-image varia
  for(const route of ['/ota/v1/s30/full/latest.msgpack','/ota/s30/latest.json','/ota/candidate/s30/hub/latest.msgpack'])
   assert.equal((await worker.fetch(new Request('http://ota'+route),storage)).status,404);
 });
+
+test('Mi Home uses the newest matching Beta and never falls back to full', async () => {
+  const model = 'bry88bba15g';
+  const newest = {tag:'v1.1.2-rc', version:'1.1.2-rc', channel:'candidate', prerelease:true, models:{[model]:{path:'full'}}};
+  const tag = 'v1.1.1-beta.3';
+  const path = `/releases/${tag}/daikin_BRY88BBA15G-mi-home.latest.msgpack`;
+  const candidate = {...newest, tag, version:tag.slice(1), models:{[model]:{variants:{'mi-home':{path:'mi-home.signed.bin'}}}},
+    device_manifests:{[model+'/mi-home']:{msgpack:{path,size:bytes.length}}}};
+  const releases = [newest];
+  const storage = {RELEASES:{async get(key){
+    if (key === 'releases/candidates.json') return {json:async()=>({releases})};
+    if (key === path.slice(1)) return {body:bytes,size:bytes.length};
+    return null;
+  }}};
+  const request = new Request(`https://ota/ota/candidate/${model}/mi-home/latest.msgpack`);
+  assert.equal((await worker.fetch(request, storage)).status, 404);
+  releases.push(candidate);
+  const response = await worker.fetch(request, storage);
+  assert.equal(response.status, 200);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+});

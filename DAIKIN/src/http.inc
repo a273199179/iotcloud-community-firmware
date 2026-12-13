@@ -142,8 +142,14 @@ static String backupExecute(){
       if(capacity==limit)return "{\"code\":\"busy\"}";
       capacity=capacity>limit-1024?limit:capacity+1024;continue;
     }
+    const char *backupVariant=backup["variant"]|"";
+    bool compatibleVariant=!strcmp(backupVariant,DAIKIN_VARIANT);
+#ifdef PHICOMM_MIOT_BLE
+    // Earlier Mi Home builds saved their settings with the full label.
+    compatibleVariant=compatibleVariant||!strcmp(backupVariant,"full");
+#endif
     if(error||!backup.is<JsonObject>()||backup["schema"]!=1||String(backup["model"]|"")!="daikin"||
-      String(backup["variant"]|"")!=DAIKIN_VARIANT||backup["config_version"]!=1||!validConfig(backup["config"].as<JsonObjectConst>()))return "{\"code\":\"invalid_backup\"}";
+      !compatibleVariant||backup["config_version"]!=1||!validConfig(backup["config"].as<JsonObjectConst>()))return "{\"code\":\"invalid_backup\"}";
     auto restored=backup["config"].as<JsonObjectConst>();
     size_t candidateCapacity=restored.memoryUsage()+1024;if(candidateCapacity>configCapacity)candidateCapacity=configCapacity;
     DynamicJsonDocument candidate(candidateCapacity);
@@ -267,7 +273,7 @@ static esp_err_t uploadHandler(httpd_req_t *req){
   // Confirmation headers never change either ordinary upload route's target.
   return uploadFirmware(req,strcmp(req->uri,"/api/v1/ota/upload-unsigned")!=0,daikin_target);
 }
-#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1) && !defined(PHICOMM_MIOT_BLE)
 static esp_err_t convertHandler(httpd_req_t *req){
   if(!authorized(req))return ESP_OK;
   if(configRecovery)return jsonResponse(req,"409 Conflict","{\"code\":\"migration_required\"}");

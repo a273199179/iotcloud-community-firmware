@@ -12,7 +12,7 @@ import sys
 project = Path(__file__).resolve().parent
 root = project.parent
 sys.path.insert(0, str(root / 'tools/release'))
-from products import asset_stem
+from products import MI_HOME_MARKER, asset_stem
 variant = os.environ.get('PHICOMM_FIRMWARE_VARIANT', 'full')
 if variant not in ('full', 'hub', 'g1', 'g1-mi-home', 'g3', 'mi-home', 'g3-mi-home'):
     raise ValueError(f'Unsupported DAIKIN variant: {variant}')
@@ -20,11 +20,10 @@ g3 = variant in ('g3', 'g3-mi-home')
 g1 = variant in ('g1', 'g1-mi-home')
 mi_home = variant.endswith('mi-home')
 model = 'bry88bba15g' if g3 else 'bry88aa151k' if g1 else 'daikin'
-variant = 'hub' if variant == 'hub' else 'full'
+variant = 'mi-home' if mi_home else 'hub' if variant == 'hub' else 'full'
 stem = asset_stem(model, variant)
 build_name = 'daikin-g3' if g3 else 'daikin-g1' if g1 else 'daikin-hub' if variant == 'hub' else 'daikin'
 if mi_home:
-    stem += '-mi-home'
     build_name += '-mi-home'
 out = root / 'build' / (build_name + '-release')
 out.mkdir(parents=True, exist_ok=True)
@@ -47,6 +46,8 @@ for sensor_variant in ('auto',):
         raise RuntimeError('Missing or misplaced OTA model descriptor: ' + name)
     identities = {('PHICOMM-DAIKIN-1:' + v).encode().ljust(32,b'\0'):v for v in ('full','hub')}
     image_variant = identities.get(app[320:352])
+    if image_variant == 'full' and app[352:368] == MI_HOME_MARKER:
+        image_variant = 'mi-home'
     if image_variant != variant:
         raise RuntimeError('OTA firmware variant identity does not match package target: ' + name)
     application = out / (stem + '.ota.bin')

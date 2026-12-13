@@ -11,8 +11,17 @@ namespace daikin {
 struct FirmwareIdentity {
   char target[32];
   char variant[32];
+#ifdef PHICOMM_MIOT_BLE
+  // Existing full and Mi Home builds check the first 64 bytes. Append the
+  // edition so both can install the first protected Mi Home update.
+  char edition[16];
+#endif
 };
+#ifdef PHICOMM_MIOT_BLE
+static_assert(offsetof(FirmwareIdentity,edition)==64,"Unexpected Mi Home identity layout");
+#else
 static_assert(sizeof(FirmwareIdentity)==64,"Unexpected firmware identity layout");
+#endif
 static constexpr size_t firmwareDescriptorOffset=32;
 static constexpr size_t firmwareProjectOffset=firmwareDescriptorOffset+48;
 static constexpr size_t firmwareIdentityOffset=firmwareDescriptorOffset+256;

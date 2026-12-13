@@ -64,7 +64,13 @@ static int esp_ota_end(unsigned){endCount++;return ESP_OK;}
 static void esp_ota_abort(unsigned){abortCount++;}
 struct App{char project_name[32];};static App app={"iotcloud-daikin"};
 static const App *esp_ota_get_app_description(){return &app;}
+#ifdef PHICOMM_MIOT_BLE
+#define DAIKIN_VARIANT "mi-home"
+static daikin::FirmwareIdentity daikin_target={"BRY88BBA15G","PHICOMM-DAIKIN-1:full","IOT:mi-home"};
+#else
+#define DAIKIN_VARIANT "full"
 static daikin::FirmwareIdentity daikin_target={"BRY88BBA15G","PHICOMM-DAIKIN-1:full"};
+#endif
 static const unsigned otaModel=6;
 struct OtaFlash{const esp_partition_t* partition;unsigned handle,used;};
 static bool otaErase(void *ctx){auto f=(OtaFlash*)ctx;f->handle=1;flash.clear();return true;}
@@ -80,13 +86,32 @@ bool signed_ota_finish(signed_ota*v){verifyCount++;return signatureValid&&v->rec
 static void command(const char*name,JsonObjectConst params,const char*expected){DynamicJsonDocument result(4096);assert(!strcmp(g3OnlineCommand(String(name),params,result.to<JsonObject>()),expected));}
 static void runTask(){connectionsQuiesced=otaActive;inWorker=true;g3OnlineWorker(pendingTask);inWorker=false;g3OnlinePoll();assert(!g3OnlineBusy&&!g3Online.busy);}
 static void reset(){response.clear();flash.clear();requested.clear();cutoff=SIZE_MAX;httpLength=-2;httpStatus=200;activate=abortCount=endCount=verifyCount=beginPower=endPower=0;powerHealthy=powerReady=signatureValid=taskAccepted=true;inWorker=false;largest=48000;rebootAt=0;otaActive=g3OnlineBusy=otaRebootPending=false;g3Online={"idle","","github","","",0,false,false,false,false};}
-static void image(){response.resize(OTA_ENVELOPE_SIZE+4096);auto p=response.data()+OTA_ENVELOPE_SIZE;p[0]=0xe9;const uint8_t magic[]={0x32,0x54,0xcd,0xab};memcpy(p+32,magic,4);memcpy(p+80,app.project_name,32);memcpy(p+288,&daikin_target,64);}
+static void image(){response.resize(OTA_ENVELOPE_SIZE+4096);auto p=response.data()+OTA_ENVELOPE_SIZE;p[0]=0xe9;const uint8_t magic[]={0x32,0x54,0xcd,0xab};memcpy(p+32,magic,4);memcpy(p+80,app.project_name,32);memcpy(p+288,&daikin_target,sizeof(daikin_target));}
 static void install(){g3Online.available=true;g3Online.size=response.size();strlcpy(g3Online.url,"https://example.test/release.signed",sizeof(g3Online.url));DynamicJsonDocument empty(64);command("ota.install",empty.to<JsonObject>(),"accepted");runTask();}
 int main(){
  DynamicJsonDocument params(256);params["source"]="github";
  // Actual MessagePack metadata passes through the production reader.
  DynamicJsonDocument manifest(2048);manifest["schema"]=1;manifest["tag"]="v1.0.0-rc.6";manifest["version"]="1.0.0-rc.6";manifest["commit"]=std::string(40,'a');manifest["model"]="bry88bba15g";manifest["firmware_variant"]="full";manifest["path"]="/releases/v1.0.0-rc.6/daikin_BRY88BBA15G.ota.bin.signed";manifest["size"]=5000;manifest["sha256"]=std::string(64,'b');manifest["release_log"]="/releases/v1.0.0-rc.6/notes.md";
- reset();response.resize(measureMsgPack(manifest));serializeMsgPack(manifest,response.data(),response.size());command("ota.check",params.as<JsonObjectConst>(),"accepted");runTask();assert(g3Online.available&&!strcmp(g3Online.version,"1.0.0-rc.6")&&tlsInsecure);assert(requested.find("/ota/candidate/bry88bba15g/full/latest.msgpack")!=std::string::npos);assert(!activate&&!beginPower);
+ auto check=[&](){
+  reset();response.resize(measureMsgPack(manifest));
+  serializeMsgPack(manifest,response.data(),response.size());
+  command("ota.check",params.as<JsonObjectConst>(),"accepted");runTask();
+  assert(requested.find("/ota/candidate/bry88bba15g/" DAIKIN_VARIANT "/latest.msgpack")!=std::string::npos);
+  assert(!activate&&!beginPower);
+ };
+#ifdef PHICOMM_MIOT_BLE
+ strcpy(version,"1.1.1-beta.2");
+ manifest["tag"]="v1.1.1-beta.3";manifest["version"]="1.1.1-beta.3";
+ check();assert(!g3Online.available);
+ manifest["firmware_variant"]="mi-home";
+ check();assert(!g3Online.available);
+ manifest["path"]="/releases/v1.1.1-beta.3/daikin_BRY88BBA15G-mi-home.signed.bin";
+ check();assert(g3Online.available&&tlsInsecure);
+ reset();image();response[OTA_ENVELOPE_SIZE+352]=0;install();
+ assert(!activate&&flash.empty());
+#else
+ check();assert(g3Online.available&&!strcmp(g3Online.version,"1.0.0-rc.6")&&tlsInsecure);
+#endif
  reset();response={0xc0};command("ota.check",params.as<JsonObjectConst>(),"accepted");runTask();assert(!g3Online.available&&!strcmp(g3Online.state,"error"));
  for(int fault=0;fault<7;fault++){
   reset();image();

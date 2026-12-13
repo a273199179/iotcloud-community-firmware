@@ -643,10 +643,11 @@ jobs:
 
   release:
     name: Publish OTA and Pages
-    needs: [sign-ota]
+    needs: [sign-ota, mi-home-release]
     # Heavy validation reuse skips an ancestor; require successful signing explicitly.
     if: >-
       always() && needs.sign-ota.result == 'success' &&
+      (!contains(github.ref_name, '-beta.') || needs.mi-home-release.result == 'success') &&
       github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: >-
       ${{ fromJSON(
@@ -668,6 +669,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: signed-release
+          path: release
+      - uses: actions/download-artifact@v4
+        if: contains(github.ref_name, '-beta.')
+        with:
+          name: daikin-mi-home-release
           path: release
       - run: pip install cryptography==46.0.3
       - name: Require GitHub CLI for publication
@@ -974,6 +980,7 @@ jobs:
             python3 tools/release/check_esp_budget.py --variant "$budget" --layout "$layout" \
               --build-dir "DAIKIN/.pio/build/$board" --partitions "$partitions" \
               --output "build/mi-home-release/budget-$board.json"
+            jq -er .firmware_variant "build/$output/manifest.json" > "build/mi-home-release/$name.variant"
             cp "build/$output/$name.ota.bin" "build/mi-home-release/$name.raw.bin"
             cp "build/$output/$name.all.bin" "build/mi-home-release/$name.all.bin"
             tail -c +65537 "build/mi-home-release/$name.all.bin" | cmp - "build/mi-home-release/$name.raw.bin"
@@ -990,11 +997,11 @@ jobs:
           if-no-files-found: error
 
   mi-home-release:
-    name: Sign and publish Daikin Mi Home images
-    needs: [mi-home-build, release]
+    name: Sign Daikin Mi Home images before catalog generation
+    needs: [mi-home-build, sign-ota]
     if: >-
       always() && needs.mi-home-build.result == 'success' &&
-      (needs.release.result == 'success' ||
+      (needs.sign-ota.result == 'success' ||
        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'))
     runs-on: ubuntu-22.04
     environment: signed-ota-production
@@ -1025,8 +1032,10 @@ jobs:
           OTA_KEY: ${{ secrets.OTA_SIGNING_KEY_PEM }}
         run: |
           test -n "$OTA_KEY"
-          gh release view "$MI_HOME_TAG" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)' | grep -qx true
-          assets="$(gh release view "$MI_HOME_TAG" --json assets --jq '.assets[].name')"
+          assets=""
+          if gh release view "$MI_HOME_TAG" >/dev/null 2>&1; then
+            assets="$(gh release view "$MI_HOME_TAG" --json assets --jq '.assets[].name')"
+          fi
           commit="$(git rev-parse HEAD)"
           test "$commit" = "$(cat build/mi-home-release/commit.txt)"
           umask 077
@@ -1045,7 +1054,12 @@ jobs:
                 --version "$MI_HOME_TAG" --commit "$commit" \
                 "release-mi-home/$name.raw.bin" "release-mi-home/$name.signed.bin"
             fi
-            python3 tools/release/verify.py "release-mi-home/$name.signed.bin" "$model" "$MI_HOME_TAG" "$commit" --variant full
+            variant=mi-home
+            # Historical Beta tags used the full descriptor before edition marking.
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              variant="$(cat "build/mi-home-release/$name.variant")"
+            fi
+            python3 tools/release/verify.py "release-mi-home/$name.signed.bin" "$model" "$MI_HOME_TAG" "$commit" --variant "$variant"
             tail -c +193 "release-mi-home/$name.signed.bin" | cmp - "release-mi-home/$name.raw.bin"
             tail -c +65537 "release-mi-home/$name.all.bin" | cmp - "release-mi-home/$name.raw.bin"
           done <<'TARGETS'
@@ -1059,7 +1073,8 @@ jobs:
           name: daikin-mi-home-release
           path: release-mi-home/
           if-no-files-found: error
-      - name: Add standalone images to the public Beta release
+      - name: Backfill standalone images on a historical Beta release
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

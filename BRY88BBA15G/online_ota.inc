@@ -1,6 +1,15 @@
 /* Bounded network OTA. Metadata uses openiot MessagePack; the signed image is
  * checked by the same verifier and fixed hardware descriptor as local upload. */
+#ifdef PHICOMM_MIOT_BLE
+#define PH_RELEASE_IMAGE_SUFFIX "/daikin_BRY88BBA15G-mi-home.signed.bin"
+#endif
 #include "../common/ota/release_manifest.h"
+static bool g3CandidateChannel(){
+#ifdef PHICOMM_MIOT_BLE
+  if(strstr(version,"-beta."))return true;
+#endif
+  return strstr(version,"-rc")!=nullptr;
+}
 struct G3OnlineState {
   char state[24], error[48], source[8], version[32], url[256];
   uint32_t size; bool available, busy, install, success;
@@ -31,11 +40,12 @@ static void g3OnlineWorker(void *opaque){
   G3OnlineState result=*static_cast<G3OnlineState*>(opaque);bool ok=false;
   int64_t length=0;G3Http *client=nullptr;
   if(!result.install){
-    char url[256];snprintf(url,sizeof(url),"%s/ota/%sbry88bba15g/full/latest.msgpack",g3OnlineBase(result.source),strstr(version,"-rc")?"candidate/":"v1/");
+    char url[256];snprintf(url,sizeof(url),"%s/ota/%s/bry88bba15g/%s/latest.msgpack",
+      g3OnlineBase(result.source),g3CandidateChannel()?"candidate":"v1",DAIKIN_VARIANT);
     client=g3HttpOpen(url,&length);
     if(client&&length<=4096){
       uint8_t *bytes=(uint8_t*)malloc(length);ph_release_manifest manifest;
-      ok=bytes&&g3HttpRead(client,bytes,length)&&ph_release_manifest_parse(bytes,length,"bry88bba15g","full",&manifest);
+      ok=bytes&&g3HttpRead(client,bytes,length)&&ph_release_manifest_parse(bytes,length,"bry88bba15g",DAIKIN_VARIANT,&manifest);
       free(bytes);
       if(ok){
         ph_ota_version_t current,target;ok=ph_ota_version_parse(version,&current)&&ph_ota_version_parse(manifest.version,&target);
@@ -78,7 +88,7 @@ static void g3OnlinePoll(){
   }
 }
 static const char *g3OnlineCommand(const String &action,JsonObjectConst params,JsonObject out){
-  if(action=="ota.sources.get"){out["default"]="github";out["channel"]=strstr(version,"-rc")?"candidate":"stable";auto a=out.createNestedArray("sources");for(auto s:{"github","cn","global"})a.add(s);return "ok";}
+  if(action=="ota.sources.get"){out["default"]="github";out["channel"]=g3CandidateChannel()?"candidate":"stable";auto a=out.createNestedArray("sources");for(auto s:{"github","cn","global"})a.add(s);return "ok";}
   if(action=="ota.check.get"||action=="ota.status.get"){
     out["state"]=g3Online.state;out["error"]=g3Online.error;out["version"]=g3Online.version;out["available"]=g3Online.available;out["busy"]=g3Online.busy;return "ok";
   }

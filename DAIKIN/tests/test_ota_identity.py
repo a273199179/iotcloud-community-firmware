@@ -570,7 +570,7 @@ class VariantHttpSurface(unittest.TestCase):
         capabilities = 'static const char *actions[]=' + commands.split(
             'static const char *actions[]=', 1)[1].split('static bool knownFields(', 1)[0]
         main = (ROOT / 'DAIKIN/src/main.cpp').read_text()
-        guard = '#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1)\n'
+        guard = '#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1) && !defined(PHICOMM_MIOT_BLE)\n'
         registration = guard + '    httpd_uri_t convert=' + main.split(
             guard + '    httpd_uri_t convert=', 1)[1].split('#endif', 1)[0] + '#endif\n'
         codec = codec_source()
@@ -589,7 +589,7 @@ static bool configRecovery=false,hchoPresent=false;
 static DynamicJsonDocument config(4096);
 #include "capabilities.inc"
 static std::vector<std::string> routes;
-#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_DAIKIN_G1)
+#if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_DAIKIN_G1) && !defined(PHICOMM_MIOT_BLE)
 enum {HTTP_POST,HTTP_OPTIONS};
 struct httpd_uri_t {const char *uri;int method;int (*handler)(void *);};
 static int convertHandler(void *){return 0;}
@@ -608,7 +608,7 @@ int main(){
   serializeJson(result,std::cout);
 }
 ''')
-            for board, variant in [('g1', 'full'), ('g2', 'full'), ('g2', 'hub')]:
+            for board, variant in [('g1', 'full'), ('g2', 'full'), ('g2', 'mi-home'), ('g2', 'hub')]:
                 with self.subTest(board=board, variant=variant):
                     binary = directory / (board + variant)
                     defines = ['-DDAIKIN_VARIANT="' + variant + '"']
@@ -616,6 +616,8 @@ int main(){
                         defines.append('-DIOTCLOUD_DAIKIN_G1')
                     if variant == 'hub':
                         defines.append('-DIOTCLOUD_HUB')
+                    if variant == 'mi-home':
+                        defines.append('-DPHICOMM_MIOT_BLE')
                     subprocess.run(['c++', '-std=c++11', '-Wall', '-Wextra', '-Werror',
                                     '-I' + str(codec), *defines, str(directory / 'surface.cpp'),
                                     '-o', str(binary)], check=True)

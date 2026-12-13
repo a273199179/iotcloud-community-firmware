@@ -4,6 +4,8 @@ import argparse
 
 STEMS = {'tc1': 'phicomm_tc1_a1', 'm1': 'phicomm_m1', 'a1': 'phicomm_a1',
          'bry88aa151k': 'daikin_BRY88AA151K', 'daikin': 'daikin_BRY88AB151K', 'bry88bba15g': 'daikin_BRY88BBA15G'}
+DAIKIN_MODELS = ('bry88aa151k', 'daikin', 'bry88bba15g')
+MI_HOME_MARKER = b'IOT:mi-home'.ljust(16, b'\0')
 MODEL_VARIANTS = {
     'tc1': ('full', 'no-frontend-resources'),
     'm1': ('full', 'no-frontend-resources'),
@@ -39,6 +41,8 @@ def targets(tag=None):
 
 
 def asset_stem(model, variant='full'):
+    if model in DAIKIN_MODELS and variant == 'mi-home':
+        return STEMS[model] + '-mi-home'
     if model not in MODEL_VARIANTS or variant not in MODEL_VARIANTS[model]:
         raise ValueError(f'Unsupported firmware variant: {model}/{variant}')
     return STEMS[model] + ('' if variant == 'full' else '-' + variant)

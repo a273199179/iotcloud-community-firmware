@@ -7,13 +7,16 @@ import json
 import re
 from pathlib import Path
 
-from products import STEMS, legacy_daikin, variants_for
+from products import DAIKIN_MODELS, STEMS, legacy_daikin, variants_for
 from release_version import parse_tag
 
 
 def downloads(directory, tag, stem, legacy=False):
     files = {}
-    for kind, suffix in [('signed', 'ota.bin.signed'), ('raw', 'ota.bin.raw'), ('full', 'all.bin')]:
+    suffixes = [('signed', 'ota.bin.signed'), ('raw', 'ota.bin.raw'), ('full', 'all.bin')]
+    if stem.endswith('-mi-home'):
+        suffixes = [('signed', 'signed.bin'), ('raw', 'raw.bin'), ('full', 'all.bin')]
+    for kind, suffix in suffixes:
         name = f'{stem}.{suffix}'
         if legacy and kind == 'raw' and not (directory / name).exists():
             name = f'{stem}.ota.bin'
@@ -82,7 +85,10 @@ def make(tag, commit, directory, notes, legacy=False, require_variants=False, ke
                 if any(not name.startswith('localdocs/') for name in changed):
                     raise ValueError('historical tag/source differ in build inputs')
                 item.update(source_commit=source, source_relation='documentation_only_difference')
-        for variant in variants_for(model, tag)[1:]:
+        variants = variants_for(model, tag)[1:]
+        if model in DAIKIN_MODELS and '-beta.' in tag and (directory / (stem + '-mi-home.signed.bin')).exists():
+            variants += ('mi-home',)
+        for variant in variants:
             variant_stem = stem + '-' + variant
             required = require_variants or (variant == 'no-frontend-resources' and include_slim)
             if not required and not any(directory.glob(variant_stem + '.*')):

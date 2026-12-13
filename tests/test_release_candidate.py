@@ -124,6 +124,36 @@ class CandidateSigningTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'candidate channel'):
             verify.package.header(b'image', 'm1', '1.0.0-rc', 'c' * 40, channel=1)
 
+    def test_beta_mi_home_manifest_is_independent_of_newer_full_only_release(self):
+        tag = 'v1.1.1-beta.3'
+        for model, variant in [*targets(tag), ('bry88bba15g', 'mi-home')]:
+            stem = asset_stem(model, variant)
+            payload = bytearray(384)
+            payload[0] = 0xe9
+            struct.pack_into('<I', payload, 32, 0xabcd5432)
+            hardware = 'BRY88AB151K' if model == 'daikin' else model.upper()
+            payload[288:320] = hardware.encode().ljust(32, b'\0')
+            base = 'full' if variant == 'mi-home' else variant
+            payload[320:352] = ('PHICOMM-DAIKIN-1:' + base).encode().ljust(32, b'\0')
+            raw, signed = '.ota.bin.raw', '.ota.bin.signed'
+            if variant == 'mi-home':
+                payload[352:368] = b'IOT:mi-home'.ljust(16, b'\0')
+                raw, signed = '.raw.bin', '.signed.bin'
+            (self.directory / (stem + '.all.bin')).write_bytes(b'full image')
+            (self.directory / (stem + raw)).write_bytes(payload)
+            (self.directory / (stem + signed)).write_bytes(
+                verify.package.sign(bytes(payload), model, tag, 'c' * 40, self.key))
+        beta = catalog.make(tag, 'c' * 40, self.directory, 'Notes', keyring_path=self.keyring)
+        newer = release('v1.1.1-rc')
+        newer['notes'] = '/releases/v1.1.1-rc/notes.md'
+        archive_pages.write_candidate_latest([newer, beta], self.directory)
+        pointer = self.directory / 'ota/candidate/bry88bba15g/mi-home/latest.msgpack'
+        self.assertEqual(pointer.read_bytes(), (self.directory / 'daikin_BRY88BBA15G-mi-home.latest.msgpack').read_bytes())
+        self.assertEqual(json.loads(pointer.with_suffix('.json').read_text())['path'],
+                         '/releases/v1.1.1-beta.3/daikin_BRY88BBA15G-mi-home.signed.bin')
+        archive_pages.write_candidate_latest([newer], self.directory)
+        self.assertFalse(pointer.exists())
+
     def test_complete_candidate_catalog_binds_all_ten_signed_variants(self):
         tag = 'v1.0.0-rc'
         for model, variant in targets(tag):
