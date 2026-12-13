@@ -193,8 +193,7 @@ static void initialize(int hub,int failure,int authorizedRequest){
   std::string credentials=authorizedRequest?"admin:device-password":"admin:wrong-password";
   uint8_t encoded[128];EVP_EncodeBlock(encoded,reinterpret_cast<const uint8_t *>(credentials.data()),credentials.size());
   requestHeaders["Authorization"]=authorizedRequest?"Bearer valid-session":"Bearer invalid-session";
-  // Even ordinary uploads carry the conversion headers. They must never relax
-  // the running variant's identity check on either signed or unsigned route.
+  // Manual uploads select the edition from the image, ignoring conversion headers.
   requestHeaders["X-IoTCloud-Target-Variant"]="hub";
   requestHeaders["X-IoTCloud-Confirm"]="full-to-hub";
 }
@@ -261,6 +260,9 @@ extern "C" int count(int which){
         struct.pack_into('<I', image, 32, 0xabcd5432)
         image[80:112] = b'arduino-lib-builder'.ljust(32, b'\0')
         image[288:320] = b'BRY88AB151K'.ljust(32, b'\0')
+        if variant == 'mi-home':
+            image[352:368] = b'IOT:mi-home'.ljust(16, b'\0')
+            variant = 'full'
         image[320:352] = ('PHICOMM-DAIKIN-1:' + variant).encode().ljust(32, b'\0')
         return bytes(image)
 
@@ -313,11 +315,23 @@ extern "C" int count(int which){
                         self.assertEqual(self.lib.count(4), 1)
                         self.assertGreater(self.lib.count(2), 0)
 
-    def test_cross_variant_rejected_for_both_routes(self):
-        for source, target in (('full', 'hub'), ('hub', 'full')):
-            for unsigned in (False, True):
-                image = self.image(source)
-                self.assertEqual(self.upload(image if unsigned else self.signed(image), target, unsigned), 400)
+    def test_manual_upload_selects_g2_edition_and_checks_readback(self):
+        for running in ('full', 'hub'):
+            for target in ('full', 'mi-home', 'hub'):
+                image = self.image(target)
+                for unsigned in (False, True):
+                    data = image if unsigned else self.signed(image)
+                    with self.subTest(running=running, target=target, unsigned=unsigned):
+                        self.assertEqual(self.upload(data, running, unsigned), 202)
+                        self.assertEqual(self.lib.flash_matches(image, len(image)), 1)
+                        self.assertEqual(self.upload(data, running, unsigned, fault=7), 400)
+
+    def test_g1_has_no_hub_image(self):
+        image = bytearray(self.image('hub'))
+        image[288:320] = b'BRY88AA151K'.ljust(32, b'\0')
+        signed = package.sign(bytes(image), 'bry88aa151k', '1.0.0', 'a' * 40, self.key)
+        self.assertEqual(self.upload(signed, 'g1'), 400)
+        self.assertEqual(self.lib.count(0), 0)
 
     def test_missing_noncanonical_unknown_or_relocated_identity(self):
         for variant in ('full', 'hub'):
@@ -416,7 +430,7 @@ extern "C" int count(int which){
         self.assertEqual(json.loads(self.lib.reply())['code'], 'unauthorized')
         self.assertEqual(self.lib.count(0), 0)
 
-    def test_conversion_cannot_run_from_hub_or_convert_back_to_full(self):
+    def test_legacy_conversion_endpoint_is_only_for_full_to_hub(self):
         self.assertEqual(self.convert(self.signed(self.image('full')), variant='hub', target='full',
                                       confirm='hub-to-full'), 400)
         self.assertEqual(self.convert(self.signed(self.image('hub')), variant='hub'), 409)

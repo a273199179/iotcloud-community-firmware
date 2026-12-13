@@ -418,7 +418,7 @@ def mi_home(group, language, guides):
 
     rows = []
     for suffix, label, use in [
-        ('signed.bin', t('签名 OTA', 'Signed OTA'), t('已安装兼容米家版时升级。', 'Update an installed compatible Mi Home build.')),
+        ('signed.bin', t('签名 OTA', 'Signed OTA'), t('升级米家版，或从支持切换的同型号固件转入米家版。', 'Update Mi Home or switch to it from compatible firmware for this model.')),
         ('raw.bin', t('原始 OTA', 'Raw OTA'), t('按对应迁移教程安装。', 'Use with the matching migration instructions.')),
         ('all.bin', t('完整镜像', 'Full image'), t('串口安装或恢复。', 'Serial installation or recovery.')),
     ]:

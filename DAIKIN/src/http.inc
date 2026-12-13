@@ -209,7 +209,7 @@ static bool otaRead(void *context,uint32_t offset,uint8_t *data,size_t n){
   otaYield(f,n);return true;
 }
 static bool receiveExact(httpd_req_t *req,uint8_t *data,size_t n){while(n){int used=httpd_req_recv(req,(char*)data,n);if(used<=0)return false;data+=used;n-=used;}return true;}
-static esp_err_t uploadFirmware(httpd_req_t *req,bool signedImage,const daikin::FirmwareIdentity &expected){
+static esp_err_t uploadFirmware(httpd_req_t *req,bool signedImage,const daikin::FirmwareIdentity *required=nullptr){
   const esp_partition_t *partition=esp_ota_get_next_update_partition(nullptr);
   const int envelope=signedImage?OTA_ENVELOPE_SIZE:0;
   const size_t prefix=daikin::firmwarePrefixSize;
@@ -240,6 +240,9 @@ static esp_err_t uploadFirmware(httpd_req_t *req,bool signedImage,const daikin::
   // staged-payload digest validation remain mandatory for every signed image.
   bool ok=receiveExact(req,buffer,envelope+prefix);
   const esp_app_desc_t *self=esp_ota_get_app_description();
+  daikin::FirmwareIdentity expected;
+  if(required)expected=*required;
+  else if(ok)ok=daikin::selectUploadIdentity(buffer+envelope,prefix,daikin_target,expected);
   if(ok)ok=daikin::matchingFirmwarePrefix(buffer+envelope,prefix,expected,self->project_name);
   if(ok&&signedImage){
     signed_ota_io io={otaErase,otaWrite,otaRead,&flash};
@@ -270,8 +273,7 @@ static esp_err_t uploadFirmware(httpd_req_t *req,bool signedImage,const daikin::
 }
 static esp_err_t uploadHandler(httpd_req_t *req){
   if(!authorized(req))return ESP_OK;
-  // Confirmation headers never change either ordinary upload route's target.
-  return uploadFirmware(req,strcmp(req->uri,"/api/v1/ota/upload-unsigned")!=0,daikin_target);
+  return uploadFirmware(req,strcmp(req->uri,"/api/v1/ota/upload-unsigned")!=0);
 }
 #if !defined(IOTCLOUD_HUB) && !defined(IOTCLOUD_BRY88_SCREEN) && !defined(IOTCLOUD_DAIKIN_G1) && !defined(PHICOMM_MIOT_BLE)
 static esp_err_t convertHandler(httpd_req_t *req){
@@ -284,7 +286,7 @@ static esp_err_t convertHandler(httpd_req_t *req){
     return jsonResponse(req,"400 Bad Request","{\"code\":\"invalid_params\"}");
   daikin::FirmwareIdentity expected;
   if(!daikin::fullToHubIdentity(daikin_target,expected))return jsonResponse(req,"409 Conflict","{\"code\":\"unsupported_conversion\"}");
-  return uploadFirmware(req,true,expected);
+  return uploadFirmware(req,true,&expected);
 }
 #endif
 static esp_err_t infoHandler(httpd_req_t *req){

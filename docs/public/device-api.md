@@ -37,7 +37,7 @@ v1.0.0 常用路径如下。普通 GET 查询返回数据对象；POST 命令返
 | `POST /api/v1/config/restore` | 上传匹配型号 / 布局的备份，接受后重启 |
 | `POST /api/v1/ota/upload` | TC1 / M1 / A1 / DAIKIN 签名文件流 |
 | `POST /api/v1/mcu/exchange` | M1 原始 MCU 帧桥接，独立于 MessagePack 命令 |
-| `POST /api/v1/ota/convert` | 声明转换能力的 DAIKIN `full → hub`；按[中枢教程](daikin-guide#普通版切换为中枢)操作 |
+| `POST /api/v1/ota/convert` | 声明转换能力的 DAIKIN `full → hub`；按[中枢教程](daikin-guide#在普通版中枢版和米家版之间切换)操作 |
 
 S30M-V1B 通过 `ota.start` 使用本设备 `.rbl` URL，不提供本地文件上传、配置备份恢复或 MCU 桥接。其他设备的包名和上传流程见[固件更新](firmware-update)。
 

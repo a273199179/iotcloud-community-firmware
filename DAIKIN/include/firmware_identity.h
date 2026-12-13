@@ -27,8 +27,21 @@ static constexpr size_t firmwareProjectOffset=firmwareDescriptorOffset+48;
 static constexpr size_t firmwareIdentityOffset=firmwareDescriptorOffset+256;
 static constexpr size_t firmwarePrefixSize=firmwareIdentityOffset+sizeof(FirmwareIdentity);
 
-// Only the dedicated, authenticated conversion route may select this identity.
-// Ordinary OTA always compares against the complete running identity instead.
+// A manual upload selects the edition. Pin the uploaded identity for readback,
+// keeping the hardware target fixed and allowing Hub only on G2.
+static inline bool selectUploadIdentity(const uint8_t *image,size_t length,
+                                        const FirmwareIdentity &current,
+                                        FirmwareIdentity &expected){
+  if(length<firmwarePrefixSize)return false;
+  memcpy(&expected,image+firmwareIdentityOffset,sizeof(expected));
+  if(memcmp(expected.target,current.target,sizeof(current.target)))return false;
+  static const char full[32]="PHICOMM-DAIKIN-1:full",hub[32]="PHICOMM-DAIKIN-1:hub";
+  // Mi Home and legacy full images share the same base descriptor.
+  return !memcmp(expected.variant,full,sizeof(full))||
+         (!strcmp(current.target,"BRY88AB151K")&&!memcmp(expected.variant,hub,sizeof(hub)));
+}
+
+// The dedicated conversion endpoint always requires a signed Hub image.
 static inline bool fullToHubIdentity(const FirmwareIdentity &current,
                                      FirmwareIdentity &expected){
   static const char full[32]="PHICOMM-DAIKIN-1:full",hub[32]="PHICOMM-DAIKIN-1:hub";

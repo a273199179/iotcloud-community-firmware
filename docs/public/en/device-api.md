@@ -37,7 +37,7 @@ Common v1.0.0 routes follow. Ordinary GET queries return data objects; POST comm
 | `POST /api/v1/config/restore` | Restore a matching model / layout backup; reboot after acceptance |
 | `POST /api/v1/ota/upload` | Signed file stream on TC1 / M1 / A1 / DAIKIN |
 | `POST /api/v1/mcu/exchange` | M1 raw MCU frame bridge, separate from MessagePack commands |
-| `POST /api/v1/ota/convert` | Capable DAIKIN `full → hub` conversion; follow the [hub guide](daikin-guide#switch-from-full-to-hub) |
+| `POST /api/v1/ota/convert` | Capable DAIKIN `full → hub` conversion; follow the [hub guide](daikin-guide#switch-between-full-hub-and-mi-home) |
 
 S30M-V1B uses `ota.start` with its `.rbl` URL. It has no local file upload, configuration backup / restore or MCU bridge. See [firmware updates](firmware-update) for package selection and upload steps on the other devices.
 

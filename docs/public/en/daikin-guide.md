@@ -57,7 +57,7 @@ Use ESP32-compatible 3.3 V serial signals and avoid back-powering the device fro
 
 Historical releases may still use the `phicomm_daikin` prefix. Use the filenames listed on that release’s download page and in `SHA256SUMS`.
 
-Upload `daikin_BRY88AB151K.ota.bin.signed` from the firmware update page. The device verifies the project signature, target and image before installing; Wi-Fi and MQTT settings remain. RC6 supports online checks and downloads. If an older version lacks this entry, update with a local signed package first. G1/G2 do not use G3 screen, font or firmware files.
+Choose the signed OTA file for the edition you want from the G2 downloads. Upload it on the device’s firmware update page. The device checks the signature, hardware model and image size. Wi-Fi and MQTT settings are retained.
 
 An explicitly labelled unsigned recovery input accepts a trusted raw application image. Releases name it `daikin_BRY88AB151K.ota.bin.raw`; local builds use `daikin_BRY88AB151K.ota.bin`. If the web interface is unavailable, enter the BOOT0 bootloader again and restore the original backup or a complete image. See [Firmware updates](firmware-update).
 
@@ -96,13 +96,16 @@ A1 purifiers and fresh-air variants use the standard AirPurifier service for pow
 A1 uses an air-purifier icon when displayed separately. When grouped with a light, Apple Home may select the light as the primary service; Apple Home controls the grouped tile icon. Display the services separately to keep the air-purifier tile. G3 exposes valid sensors through the hub.
 
 
-### Switch from full to hub
+### Switch between full, Hub and Mi Home
 
-Only newer `full` firmware that advertises this operation provides the conversion option. The image must fit the device's actual OTA slot. Use local HTTP and a real signed `hub` OTA file; 0.9.x full images do not provide this feature.
+On G2 firmware that supports switching, open **Settings → Firmware** and upload the signed OTA file for the edition you want. You can switch in either direction. G1 and G3 each offer full and Mi Home editions for their own hardware.
 
-1. Open the device on your LAN. A web administration password is optional; if one is configured, use it to authenticate.
-2. Open **Settings → Firmware → Advanced**, select the matching signed `hub` OTA file and enable **Switch to hub firmware**. This option cannot be combined with unsigned recovery.
-3. Select **Upload and install**, review the confirmation and explicitly approve the conversion. Wi-Fi, MQTT and the web administration password are retained.
-4. Reopen the device after restart, confirm its variant is `hub`, select **Hub management**, and reuse the same web administration session if a password is configured. HomeKit is off by default; enable it separately when needed.
+| G2 edition | Signed OTA file |
+| --- | --- |
+| Full | `daikin_BRY88AB151K.ota.bin.signed` |
+| Hub | `daikin_BRY88AB151K-hub.ota.bin.signed` |
+| Mi Home | `daikin_BRY88AB151K-mi-home.signed.bin` |
 
-Normal signed updates and unsigned recovery still accept only the current variant. Direct OTA from `hub → full` is unsupported.
+If an older build restricts switching, first install a build of your current edition that supports switching. Older full builds with **Switch to hub firmware** can use that option with a signed Hub file.
+
+After reboot, reopen the device page. In the Hub edition, select **Hub management** to enable HomeKit if needed.

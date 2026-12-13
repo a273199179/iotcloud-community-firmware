@@ -65,7 +65,7 @@ If the WebUI is reachable, check the file, model, version and network, then retr
 
 ## Full and slim firmware
 
-DAIKIN BRY88AX151K provides ordinary `full` and separate `hub` images in v1.0.0-rc.6. Both detect PM2005 / PM2105 and the optional formaldehyde module. RC6 supports online checks, downloads and local files. G3 uses a separate model and update manifest. Normal OTA must match the current variant. Use the [hub conversion procedure](daikin-guide#switch-from-full-to-hub) for `full → hub`; direct `hub → full` OTA is unsupported.
+Daikin firmware with edition switching accepts signed OTA files for the same model. G2 supports [full, Hub and Mi Home](daikin-guide#switch-between-full-hub-and-mi-home). G1 and G3 support full and Mi Home. G3 checks for updates to its current edition. For the first update from an older Mi Home build, manually upload the signed Mi Home file.
 
 Default files include the complete device UI. Files containing `-no-frontend-resources` keep an offline setup page for Wi-Fi, initial MQTT settings and the web password, available through the device hotspot or LAN address. Use [local device management]({{SITE_URL}}local/) or IoTCloud for full controls and settings. Both share the same appearance. MQTT is not required to complete Wi-Fi setup.
 

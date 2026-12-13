@@ -36,7 +36,7 @@ const variantDescriptions = {
  'no-frontend-resources': t('仅保留配网页，节省设备存储；日常管理使用平台。', 'Keeps the Wi-Fi setup page and saves flash; use the platform for daily management.'),
  'fresh-air': t('A1 外接新风风机适配，包含完整网页；普通 A1 无需选择。', 'A1 external fresh-air fan support with the full web interface.'),
  'fresh-air-no-frontend-resources': t('A1 新风功能，仅保留配网页。', 'A1 fresh-air support with only the setup page.'),
- 'mi-home': t('适用于已安装米家版的同型号设备。', 'For the same model running the Mi Home edition.'),
+ 'mi-home': t('用于同型号设备升级或切换到米家版。', 'Update or switch to Mi Home on the same model.'),
  hub: t('大金中枢功能，需要按中枢说明配置。', 'DAIKIN hub functions; follow the hub setup guide.')
 };
 const fileTypes = {
