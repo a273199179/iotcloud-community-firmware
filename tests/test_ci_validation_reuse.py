@@ -267,12 +267,13 @@ class ValidationReuseTests(unittest.TestCase):
         """Guard the real YAML condition; do not emulate GitHub's scheduler."""
         job = re.search(r'^  release:\n(.*?)(?=^  [\w-]+:|\Z)', text, re.M | re.S)
         self.assertIsNotNone(job)
-        self.assertRegex(job[1], re.compile(r'^    needs: \[sign-ota\]$', re.M))
+        self.assertRegex(job[1], re.compile(r'^    needs: \[sign-ota, mi-home-release\]$', re.M))
         condition = re.search(r'^    if: (.*?)(?=^    [\w-]+:|\Z)', job[1], re.M | re.S)
         self.assertIsNotNone(condition)
         expression = condition[1].strip().removeprefix('>-').strip()
         self.assertEqual(' '.join(expression.split()),
             "always() && needs.sign-ota.result == 'success' && "
+            "(!contains(github.ref_name, '-beta.') || needs.mi-home-release.result == 'success') && "
             "github.event_name == 'push' && github.ref_type == 'tag'")
         return job[0]
 
