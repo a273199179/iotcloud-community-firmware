@@ -31,9 +31,6 @@
       input.checked = values[key];
       row.prepend(input);
       fields.append(row);
-      if (key === 'xiaomi' && input.checked) {
-        row.dispatchEvent(new Event('miot-profile-show', {bubbles: true}));
-      }
     }
     save.disabled = false;
   }

@@ -4,8 +4,15 @@ from pathlib import Path
 EXTENSION = Path(__file__).resolve().parents[1] / 'common/web/connection_services.js'
 
 
-def embed_connection_services(page, before=None):
-    script = b'<script>' + EXTENSION.read_bytes() + b'</script>'
+def embed_connection_services(page, before=None, mi_home=False):
+    extension = EXTENSION.read_bytes()
+    if mi_home:
+        marker = b'      fields.append(row);'
+        extension = extension.replace(marker, marker + b"""
+      if (key === 'xiaomi' && input.checked) {
+        row.dispatchEvent(new Event('miot-profile-show', {bubbles: true}));
+      }""", 1)
+    script = b'<script>' + extension + b'</script>'
     if before is not None:
         position = before
     elif page.count(b'UI.start(') == 1:

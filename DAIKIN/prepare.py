@@ -80,7 +80,7 @@ if local:
     frontend['tracked_patch_sha256'] = hashlib.sha256(patch).hexdigest()
 frontend['gzip_sha256'] = hashlib.sha256(data).hexdigest()
 if variant == 'full':
-    page = embed_connection_services(gzip.decompress(data))
+    page = embed_connection_services(gzip.decompress(data), mi_home=mi_home)
     if not screen:
         page = page.replace(b'BRY88AX151K', target.encode())
         frontend['product'] = target
