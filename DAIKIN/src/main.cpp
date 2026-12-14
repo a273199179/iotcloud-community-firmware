@@ -696,7 +696,7 @@ void loop(){
       constexpr float battery = 90.0f;
 #endif
       miHomeBleUpdate(freshReading(TEMPERATURE), freshReading(HUMIDITY), freshReading(CO2),
-                     battery, freshReading(HCHO));
+                     battery, freshReading(HCHO), freshReading(PM25));
     }
     miHomeBlePoll(now);
   }

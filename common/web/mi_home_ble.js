@@ -3,15 +3,25 @@
     const {h, run, toast, confirm} = UI;
     const text = (zh, en) => I18N.lang === 'en' ? en : zh;
     const profile = h('select', {disabled: true},
-      h('option', {value: '3pro'}, text('米家温湿度计 3 Pro', 'Mi Home Temperature and Humidity Monitor 3 Pro')),
+      h('option', {value: '3pro'}, text('米家智能温湿度计 3 Pro', 'Mi Home Temperature and Humidity Monitor 3 Pro')),
       h('option', {value: 'shuse'}, text('树色空气检测仪（BLE）', 'Shuse Air Quality Monitor (BLE)')));
     const apply = h('button', {type: 'button', class: 'btn', disabled: true}, text('切换型号', 'Switch model'));
     let current;
-      command('mi_home_ble.profile.get').then(result => {
-        current = profile.value = result.profile;
-        profile.disabled = false;
-      }).catch(error => toast(error.message));
-    profile.onchange = () => { apply.disabled = profile.value === current; };
+    const readings = {
+      '3pro': text('支持温度、湿度、CO₂、电量。', 'Reports temperature, humidity, CO₂ and battery level.'),
+      shuse: text('支持温度、湿度、CO₂、甲醛（有对应传感器时）及 AQI（按当前 PM2.5 估算）。',
+        'Reports temperature, humidity, CO₂, formaldehyde (with sensor) and AQI (estimated from current PM2.5).')
+    };
+    const description = h('p', {'aria-live': 'polite'});
+    profile.onchange = () => {
+      description.textContent = readings[profile.value];
+      apply.disabled = profile.value === current;
+    };
+    command('mi_home_ble.profile.get').then(result => {
+      current = profile.value = result.profile;
+      profile.disabled = false;
+      profile.onchange();
+    }).catch(error => toast(error.message));
     apply.onclick = () => run(apply, async () => {
       const selected = profile.value;
       const title = text('切换米家型号', 'Switch Mi Home model');
@@ -27,7 +37,7 @@
       }
     });
     event.target.after(h('div', {class: 'stack'},
-      h('label', {}, text('米家设备型号', 'Mi Home device model'), profile),
+      h('label', {}, text('米家设备型号', 'Mi Home device model'), profile), description,
       h('div', {class: 'form-actions'}, apply)));
   });
   const start = UI.start;
