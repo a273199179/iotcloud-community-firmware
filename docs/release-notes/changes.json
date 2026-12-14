@@ -17402,7 +17402,7 @@
     },
     {
       "change_id": "daikin-mi-home-shuse",
-      "version": "1.1.1-beta.7",
+      "version": "1.1.1-beta.4",
       "type": "feature",
       "component": "firmware",
       "scope": {
@@ -17443,7 +17443,7 @@
       "summary_complete": true,
       "critical": false,
       "source_refs": [
-        "v1.1.1-beta.7:b001"
+        "v1.1.1-beta.4:b001"
       ],
       "evidence": {
         "commit_refs": [
@@ -17460,7 +17460,7 @@
     },
     {
       "change_id": "daikin-mi-home-profile-switch",
-      "version": "1.1.1-beta.7",
+      "version": "1.1.1-beta.4",
       "type": "feature",
       "component": "firmware",
       "scope": {
@@ -17501,7 +17501,7 @@
       "summary_complete": true,
       "critical": false,
       "source_refs": [
-        "v1.1.1-beta.7:b002"
+        "v1.1.1-beta.4:b002"
       ],
       "evidence": {
         "commit_refs": [

@@ -1,54 +1,122 @@
 {
+  "v1.1.1-beta.3": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "修复大金 G3 米家版在线升级后变回普通版的问题，支持手动切换同型号固件。",
+      "en": "Fixes Daikin G3 Mi Home updates reverting to Standard and enables manual edition switching on the same model."
+    }
+  },
+  "v1.1.1-beta.2": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "新增大金 G1 实验支持，G2 固件文件名从 AX 改回 AB。",
+      "en": "Adds experimental Daikin G1 support and restores AB in place of AX in G2 firmware filenames."
+    }
+  },
   "v1.1.1-beta.1": {
     "source": "release",
-    "notes": true
-  },
-  "v1.1.0-beta.2": {
-    "source": "release",
-    "notes": true
-  },
-  "v1.1.0-beta.1": {
-    "source": "release",
-    "notes": true
-  },
-  "v1.0.0-rc.9": {
-    "source": "tag",
-    "notes": true
-  },
-  "v1.0.0-rc.7": {
-    "source": "release",
-    "notes": true
-  },
-  "v1.0.0-rc.6": {
-    "source": "release",
-    "notes": true
-  },
-  "v1.0.0-rc.5": {
-    "source": "release",
-    "notes": true
-  },
-  "v1.0.0-rc.4": {
-    "source": "tag",
-    "notes": true
-  },
-  "v1.0.0-rc.3": {
-    "source": "release",
-    "notes": true
-  },
-  "v1.0.0-rc.2": {
-    "source": "tag",
-    "notes": true
-  },
-  "v1.0.0-rc.1": {
-    "source": "tag",
-    "notes": true
-  },
-  "v1.0.0-rc": {
-    "source": "tag",
-    "notes": true
+    "notes": true,
+    "summary": {
+      "zh-CN": "修复大金米家版蓝牙认证通知丢失，改善局域网并发查询和 M1 网页升级。",
+      "en": "Fixes lost Bluetooth authentication notifications on Daikin Mi Home devices and improves concurrent LAN queries and M1 web uploads."
+    }
   },
   "v1.1.0-beta.3": {
     "source": "release",
-    "notes": true
+    "notes": true,
+    "summary": {
+      "zh-CN": "修复大金 G2 米家配对后没有读数的问题，改善 G3 配网和掉线重连。",
+      "en": "Restores Daikin G2 readings after Mi Home pairing and improves G3 Wi-Fi setup and reconnection."
+    }
+  },
+  "v1.1.0-beta.2": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "修复大金设备从 RC 或 0.9 版升级后首次保存连接服务设置失败的问题。",
+      "en": "Fixes the first save of Daikin connection settings after upgrading from an RC or 0.9 release."
+    }
+  },
+  "v1.1.0-beta.1": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "可单独开关各项连接服务，大金 G2 和 G3 支持本地构建米家版。",
+      "en": "Adds individual connection service switches and local Mi Home builds for Daikin G2 and G3."
+    }
+  },
+  "v1.0.0-rc.9": {
+    "source": "tag",
+    "notes": true,
+    "summary": {
+      "zh-CN": "改善 TC1 和 S30M-V1B 功率显示，修复 A1 的 Home Assistant 控制和大金 G3 免拆迁移问题。",
+      "en": "Improves TC1 and S30M-V1B power displays and fixes A1 control from Home Assistant and Daikin G3 wireless migration."
+    }
+  },
+  "v1.0.0-rc.7": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "修复中枢 HomeKit 配对与恢复问题，改进传感器校准和大金 G3 屏幕通知。",
+      "en": "Fixes Hub HomeKit pairing and recovery and improves sensor calibration and Daikin G3 notifications."
+    }
+  },
+  "v1.0.0-rc.6": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "新增大金 G3 支持，可在线更新联网固件、屏幕固件和字库。",
+      "en": "Adds Daikin G3 support with online updates for network firmware, screen firmware and fonts."
+    }
+  },
+  "v1.0.0-rc.5": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "TC1 和 S30 支持按功率自动开关，修复中枢处理 HomeKit 数据时重启的问题。",
+      "en": "Adds power-based switching for TC1 and S30 and fixes Hub restarts when processing HomeKit data."
+    }
+  },
+  "v1.0.0-rc.4": {
+    "source": "tag",
+    "notes": true,
+    "summary": {
+      "zh-CN": "新增 S30-V1B 计量插座支持，中枢改用 mDNS 发现设备并通过 UDP 通信。",
+      "en": "Adds the S30-V1B metering plug and switches the Hub to mDNS discovery and UDP communication."
+    }
+  },
+  "v1.0.0-rc.3": {
+    "source": "release",
+    "notes": true,
+    "summary": {
+      "zh-CN": "A1 新增 Wi-Fi 键短按组合，可重置网络或恢复出厂设置。",
+      "en": "Adds Wi-Fi button sequences for resetting the A1 network or restoring factory settings."
+    }
+  },
+  "v1.0.0-rc.2": {
+    "source": "tag",
+    "notes": true,
+    "summary": {
+      "zh-CN": "修复 M1 恢复模式误报网络重置成功的问题，恢复网页重启和重置入口。",
+      "en": "Fixes false network reset confirmations in M1 recovery mode and restores restart and reset controls on the device page."
+    }
+  },
+  "v1.0.0-rc.1": {
+    "source": "tag",
+    "notes": true,
+    "summary": {
+      "zh-CN": "M1 可按设备和字段选择显示内容，大金中枢可在设备列表中查看本机传感器。",
+      "en": "Lets M1 users select readings by device and field and shows the Daikin Hub’s own sensors in its device list."
+    }
+  },
+  "v1.0.0-rc": {
+    "source": "tag",
+    "notes": true,
+    "summary": {
+      "zh-CN": "设备网页和管理平台支持中英文切换，M1 新增甲醛和 PM2.5 蜂鸣报警。",
+      "en": "Adds Chinese and English interfaces for devices and the management platform, plus M1 buzzer alerts for formaldehyde and PM2.5."
+    }
   }
 }
