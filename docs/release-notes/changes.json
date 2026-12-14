@@ -17399,6 +17399,122 @@
         "reviewed_utc": "2026-12-13",
         "reviewed_content_sha256": "099df582fd223ded2d11bfad7d1569d7b48eb34f1005a6e12e3921ed50fc3697"
       }
+    },
+    {
+      "change_id": "daikin-mi-home-shuse",
+      "version": "1.1.1-beta.7",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k",
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "大金米家版支持树色空气检测仪（BLE）",
+        "en": "Shuse Air Quality Monitor (BLE) support"
+      },
+      "description": {
+        "zh-CN": "G1、G2、G3 米家版在「设置 → 连接服务」开启米家蓝牙后，可选择米家智能温湿度计 3 Pro 或树色 SS006，并查看各型号支持的读数。OTA 升级保留现有型号和配对，首次安装默认使用树色。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds let you choose the Mi Home Temperature and Humidity Monitor 3 Pro or Shuse SS006 and see their available readings. Enable Mi Home Bluetooth under Settings → Connection services. OTA updates preserve the existing profile and pairing. First-time installs default to Shuse."
+      },
+      "ota_summary": {
+        "zh-CN": "G1、G2、G3 米家版在「设置 → 连接服务」开启米家蓝牙后，可选择米家智能温湿度计 3 Pro 或树色 SS006，并查看各型号支持的读数。OTA 升级保留现有型号和配对，首次安装默认使用树色。",
+        "en": "Daikin G1, G2 and G3 Mi Home builds let you choose the Mi Home Temperature and Humidity Monitor 3 Pro or Shuse SS006 and see their available readings. Enable Mi Home Bluetooth under Settings → Connection services. OTA updates preserve the existing profile and pairing. First-time installs default to Shuse."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.7:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "76b39156191ea7887c7e05a2cf404c0a2289c65d"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-14",
+        "reviewed_content_sha256": "3c268a82e759a61c0a726ef2df757f19850f01a331f78f448d5368a16f6e5032"
+      }
+    },
+    {
+      "change_id": "daikin-mi-home-profile-switch",
+      "version": "1.1.1-beta.7",
+      "type": "feature",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "bry88aa151k",
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "切换型号",
+        "en": "Switching profiles"
+      },
+      "description": {
+        "zh-CN": "切换时设备清除本机配对并重启。请在米家 App 删除旧设备，再添加新型号。",
+        "en": "Switching clears the pairing on the device and restarts it. Remove the old entry in the Mi Home app, then add the new model."
+      },
+      "ota_summary": {
+        "zh-CN": "切换时设备清除本机配对并重启。请在米家 App 删除旧设备，再添加新型号。",
+        "en": "Switching clears the pairing on the device and restarts it. Remove the old entry in the Mi Home app, then add the new model."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.7:b002"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "76b39156191ea7887c7e05a2cf404c0a2289c65d"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-14",
+        "reviewed_content_sha256": "dd535262dddaa48a8a8f19efea305bedff219e244365ef1da3ac123f49b0669e"
+      }
     }
   ],
   "merges": []

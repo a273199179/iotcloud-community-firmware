@@ -5953,6 +5953,30 @@
       "change_refs": [],
       "status": "excluded",
       "reason": "Cumulative heading, download guidance or previously covered Beta changes."
+    },
+    "v1.1.1-beta.7:b001": {
+      "block_sha256": "1e487acefe3a66415a15f9351dd89579c8e7a40eb2a6e38f66e796563e115a62",
+      "release_sha256": "36598891d58983a6627df044ca64bf2a3862176c32fce1ba0e3b501b6e037ecd",
+      "basis": [
+        "v1.1.1-beta.7:b001"
+      ],
+      "change_refs": [
+        "daikin-mi-home-shuse@1.1.1-beta.7"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
+    },
+    "v1.1.1-beta.7:b002": {
+      "block_sha256": "f5eff26ba1836642531329ed53299be624f87b0a460efa973ad09724eeff9ba4",
+      "release_sha256": "36598891d58983a6627df044ca64bf2a3862176c32fce1ba0e3b501b6e037ecd",
+      "basis": [
+        "v1.1.1-beta.7:b002"
+      ],
+      "change_refs": [
+        "daikin-mi-home-profile-switch@1.1.1-beta.7"
+      ],
+      "status": "approved",
+      "reason": "Reviewed both languages against the linked firmware changes."
     }
   }
 }

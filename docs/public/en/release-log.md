@@ -2,6 +2,11 @@
 
 Features, fixes and upgrade requirements for each release.
 
+## v1.1.1-beta.7
+
+- **Shuse Air Quality Monitor (BLE) support**. Daikin G1, G2 and G3 Mi Home builds let you choose the Mi Home Temperature and Humidity Monitor 3 Pro or Shuse SS006 and see their available readings. Enable Mi Home Bluetooth under Settings → Connection services. OTA updates preserve the existing profile and pairing. First-time installs default to Shuse.
+- **Switching profiles**. Switching clears the pairing on the device and restarts it. Remove the old entry in the Mi Home app, then add the new model.
+
 ## v1.1.1-beta.3
 
 **Changes since v1.0.0**
