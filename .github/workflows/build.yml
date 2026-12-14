@@ -694,38 +694,6 @@ jobs:
           python3 tools/release/catalog.py "$TAG_NAME" "$GITHUB_SHA" release release-notes.md
           (cd release && sha256sum -c SHA256SUMS)
           (cd release && sha256sum *.bin *.rbl *.bin.raw *.bin.signed *.json *.msgpack *.iotfnt *.tar.gz notes.md index.html > SHA256SUMS && sha256sum -c SHA256SUMS)
-      - name: Withdraw the superseded beta.7 release from OTA mirrors
-        if: github.ref_name == 'v1.1.1-beta.4'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          PYTHONPATH=tools/release python3 - <<'PYTHON'
-          import json
-          import re
-          from urllib.parse import quote
-
-          from publish import BUCKET, api, get, put
-
-          catalog_key = 'releases/candidates.json'
-          tag = 'v1.1.1-beta.7'
-          prefix = f'releases/{tag}/'
-          checksum_key = prefix + 'SHA256SUMS'
-          catalog = json.loads(get(catalog_key))
-          if catalog.get('channel') != 'candidate' or 'stable' in catalog:
-              raise ValueError('Expected the isolated candidate catalog')
-          checksums = get(checksum_key)
-          if checksums is not None:
-              names = [line.split()[1] for line in checksums.decode().splitlines()]
-              if not all(re.fullmatch(r'[A-Za-z0-9_.-]+', name) for name in names):
-                  raise ValueError('Unexpected filename in withdrawn release')
-          if any(row['tag'] == tag for row in catalog['releases']):
-              catalog['releases'] = [row for row in catalog['releases'] if row['tag'] != tag]
-              put(catalog_key, json.dumps(catalog, ensure_ascii=False).encode())
-          if checksums is not None:
-              for key in [*(prefix + name for name in names), checksum_key]:
-                  api(BUCKET + quote(key, safe=''), 'DELETE', missing_ok=True)
-          print('Withdrew candidate', tag)
-          PYTHON
       - name: Verify reviewed notes against staged signed firmware
         env:
           GH_TOKEN: ${{ github.token }}
