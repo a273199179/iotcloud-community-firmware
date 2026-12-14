@@ -13,7 +13,7 @@ extern "C" {
 bool miHomeBleSetEnabled(bool enabled);
 void miHomeBlePoll(uint32_t now);
 // Use NAN for unavailable readings. Temperature is in °C and CO₂ is in ppm.
-void miHomeBleUpdate(float temperature, float humidity, float co2, float battery);
+void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho);
 
 bool miHomeBleStarted(void);
 bool miHomeBleBound(void);
@@ -30,5 +30,9 @@ void miHomeBleOnGattWrite(uint16_t chr, const uint8_t *data, size_t len);
 #ifdef __cplusplus
 }
 constexpr char kMiHomeBleDeviceName[] = "MJWSD07MMC";
-constexpr uint16_t kMiHomeBleProductId = 0x9AB9;
+constexpr uint16_t kMiHomeBle3Pro = 0x9AB9;
+constexpr uint16_t kMiHomeBleShuse = 0x6651;
+void miHomeBleLoadProfile(bool existingInstallation);
+uint16_t miHomeBleProductId();
+bool miHomeBleChangeProfile(uint16_t product);
 #endif

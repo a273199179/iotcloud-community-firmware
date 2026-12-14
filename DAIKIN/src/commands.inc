@@ -296,6 +296,8 @@ static void capabilities(JsonObject out){
 #ifdef PHICOMM_MIOT_BLE
   a.add("mi_home_ble.unbind");
   a.add("mi_home_ble.wake");
+  a.add("mi_home_ble.profile.get");
+  a.add("mi_home_ble.profile.set");
 #endif
 #ifdef IOTCLOUD_BRY88_SCREEN
   for(auto name:{"screen.link.get","screen.link.set","screen.media.begin","screen.media.chunk","screen.media.commit","screen.media.cancel","screen.media.get","screen.push.send","screen.push.update","screen.push.get","screen.push.dismiss","screen.push.select","screen.stream.get","screen.stream.set","screen.stream.start","screen.stream.stop","ota.sources.get","ota.check","ota.check.get","ota.install","ota.status.get","screen.calibration.get","screen.calibration.start","screen.calibration.cancel","screen.page.get","screen.page.set","screen.diagnostics.get","screen.diagnostics.start","screen.diagnostics.read","screen.diagnostics.stop","screen.settings.get","screen.settings.set","screen.appearance.get","screen.appearance.set","screen.font.get","screen.font.begin","screen.font.chunk","screen.font.commit","screen.font.cancel","screen.wallpaper.get","screen.wallpaper.begin","screen.wallpaper.chunk","screen.wallpaper.commit","screen.wallpaper.cancel","screen.layout.get","screen.layout.begin","screen.layout.chunk","screen.layout.commit","screen.data.push","screen.data.series","screen.display.get","screen.display.set","screen.resources.get","screen.module.get","screen.module.set","screen.reminders.get","screen.reminders.configure","screen.reminders.set","screen.reminders.delete","screen.reminders.push","screen.reminders.ack","screen.weather.get","screen.weather.set","screen.weather.refresh","screen.update.get","screen.update.start","screen.update.install","screen.update.cancel","screen.startup.get","screen.startup.set","screen.recovery.get","screen.recovery.hold","screen.recovery.resume","screen.recovery.enter","screen.boot.read","screen.boot.result.get"})a.add(name);
@@ -388,6 +390,7 @@ static String execute(const String &body,bool binary=true){
     if(phv_equal_text(&readAction,"services.get")||phv_equal_text(&readAction,"services.set")
 #ifdef PHICOMM_MIOT_BLE
        ||phv_equal_text(&readAction,"mi_home_ble.unbind")||phv_equal_text(&readAction,"mi_home_ble.wake")
+       ||phv_equal_text(&readAction,"mi_home_ble.profile.get")||phv_equal_text(&readAction,"mi_home_ble.profile.set")
 #endif
        ){
       requestCapacity=1024;replyCapacity=1024;
@@ -467,8 +470,23 @@ static String execute(const String &body,bool binary=true){
           data[ph_connection_name(i)]=bool(desired&(1u<<i));
     }else if(action=="status.get")state(data);
 #ifdef PHICOMM_MIOT_BLE
-    else if(action=="mi_home_ble.unbind"){
+    else if(action=="mi_home_ble.profile.get"){
       if(params.size())code="invalid_params";
+      else{data["profile"]=miHomeBleProductId()==kMiHomeBleShuse?"shuse":"3pro";data["bound"]=miHomeBleBound();}
+    }else if(action=="mi_home_ble.profile.set"){
+      String profile=params["profile"]|"";
+      if(params.size()!=1||(profile!="shuse"&&profile!="3pro"))code="invalid_params";
+      else if(rebootAt)code="busy";
+      else{
+        const uint16_t product=profile=="shuse"?kMiHomeBleShuse:kMiHomeBle3Pro;
+        if(product!=miHomeBleProductId()){
+          if(!miHomeBleChangeProfile(product))code="storage_error";
+          else{rebootAt=millis()+1000;code="accepted";data["changed"]=true;}
+        }else data["changed"]=false;
+      }
+    }else if(action=="mi_home_ble.unbind"){
+      if(rebootAt)code="busy";
+      else if(params.size())code="invalid_params";
       else if(miHomeBleForgetBinding())data["cleared"]=true;
       else code="storage_error";
     }else if(action=="mi_home_ble.wake"){

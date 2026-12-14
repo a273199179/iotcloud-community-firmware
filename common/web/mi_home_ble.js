@@ -1,4 +1,35 @@
 (() => {
+  document.addEventListener('miot-profile-show', event => {
+    const {h, run, toast, confirm} = UI;
+    const text = (zh, en) => I18N.lang === 'en' ? en : zh;
+    const profile = h('select', {disabled: true},
+      h('option', {value: '3pro'}, text('米家温湿度计 3 Pro', 'Mi Home Temperature and Humidity Monitor 3 Pro')),
+      h('option', {value: 'shuse'}, text('树色空气检测仪（BLE）', 'Shuse Air Quality Monitor (BLE)')));
+    const apply = h('button', {type: 'button', class: 'btn', disabled: true}, text('切换型号', 'Switch model'));
+    let current;
+      command('mi_home_ble.profile.get').then(result => {
+        current = profile.value = result.profile;
+        profile.disabled = false;
+      }).catch(error => toast(error.message));
+    profile.onchange = () => { apply.disabled = profile.value === current; };
+    apply.onclick = () => run(apply, async () => {
+      const selected = profile.value;
+      const title = text('切换米家型号', 'Switch Mi Home model');
+      const body = text('切换会清除本机配对并重启。请在米家 App 删除旧设备，再添加新型号。',
+        'Switching clears local pairing and restarts the device. Remove the old device in Mi Home and add the new model.');
+      if (!await confirm({title, body, ok: title, danger: true})) return;
+      const result = await command('mi_home_ble.profile.set', {profile: selected});
+      if (result?.changed) {
+        current = selected;
+        profile.disabled = true;
+        toast(text('已切换，设备正在重启', 'Model switched. Device restarting.'));
+        setTimeout(() => location.reload(), 7000);
+      }
+    });
+    event.target.after(h('div', {class: 'stack'},
+      h('label', {}, text('米家设备型号', 'Mi Home device model'), profile),
+      h('div', {class: 'form-actions'}, apply)));
+  });
   const start = UI.start;
   UI.start = function (device) {
     const capabilities = device.capabilities;

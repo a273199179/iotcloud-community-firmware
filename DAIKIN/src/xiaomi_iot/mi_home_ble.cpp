@@ -36,6 +36,13 @@ constexpr const char *TAG = "mi-home-ble";
 constexpr const char *kNvsNamespace = "t3pro";
 constexpr const char *kNvsIdentity = "ident";
 constexpr const char *kNvsCounter = "fcnt";
+struct StoredBinding {
+  uint16_t product;
+  bool paired;
+  miot_auth_identity_t identity;
+};
+uint16_t productId = kMiHomeBleShuse;
+std::atomic<bool> profileChanging{false};
 constexpr uint32_t kFrameGapMs = 1500;
 constexpr uint32_t kSpecGapMs = 5000;
 constexpr uint32_t kPairingTimeoutMs = 90000;
@@ -82,6 +89,15 @@ constexpr Property kProperties[] = {
     {8, 1029, MIOT_TYPE_U16, MB_OBJ_CO2_U16},
     {4, 1003, MIOT_TYPE_U8, kBatteryBeaconObject},
 };
+constexpr Property kShuseProperties[] = {
+    {3, 1001, MIOT_TYPE_FLOAT, 0x4C01},
+    {3, 1008, MIOT_TYPE_FLOAT, 0x4C08},
+    {3, 1029, MIOT_TYPE_U16, 0x4C1D},
+    {3, 1030, MIOT_TYPE_FLOAT, 0x4C1E},
+};
+const Property *properties() {
+  return productId == kMiHomeBleShuse ? kShuseProperties : kProperties;
+}
 constexpr size_t kPropertyCount = sizeof(kProperties) / sizeof(kProperties[0]);
 constexpr size_t kBatterySlot = kPropertyCount - 1;
 std::atomic<float> sensorValues[kPropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}};
@@ -89,7 +105,7 @@ std::atomic<float> sensorValues[kPropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}};
 bool specValue(size_t slot, miot_spec_value_t &out) {
   const float value = sensorValues[slot].load(std::memory_order_relaxed);
   if (!isfinite(value)) return false;
-  const auto &property = kProperties[slot];
+  const auto &property = properties()[slot];
   out.siid = property.service;
   out.piid = property.id;
   out.type = property.type;
@@ -103,7 +119,7 @@ bool specValue(size_t slot, miot_spec_value_t &out) {
 
 bool readSpecProperty(void *, uint8_t siid, uint16_t piid, miot_spec_value_t *out) {
   for (size_t i = 0; i < kPropertyCount; ++i) {
-    if (kProperties[i].service == siid && kProperties[i].id == piid)
+    if (properties()[i].service == siid && properties()[i].id == piid)
       return specValue(i, *out);
   }
   return false;
@@ -131,10 +147,12 @@ void registrationEvent(void *, miot_registration_event_t event) {
 }
 
 bool persistIdentity(const miot_auth_identity_t *identity) {
+  if (profileChanging) return false;
   nvs_handle_t handle;
   esp_err_t err = nvs_open(kNvsNamespace, NVS_READWRITE, &handle);
   if (err == ESP_OK) {
-    err = nvs_set_blob(handle, kNvsIdentity, identity, sizeof(*identity));
+    const StoredBinding record{productId, true, *identity};
+    err = nvs_set_blob(handle, kNvsIdentity, &record, sizeof(record));
     if (err == ESP_OK) err = nvs_commit(handle);
     nvs_close(handle);
   }
@@ -172,10 +190,18 @@ int notifyAuthResult(void *, const uint8_t *data, size_t len) {
 bool loadIdentity(void *, miot_auth_identity_t *identity) {
   nvs_handle_t handle;
   if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) return false;
-  size_t size = sizeof(*identity);
-  esp_err_t err = nvs_get_blob(handle, kNvsIdentity, identity, &size);
+  StoredBinding record{};
+  size_t size = sizeof(record);
+  esp_err_t err = nvs_get_blob(handle, kNvsIdentity, &record, &size);
   nvs_close(handle);
-  return err == ESP_OK && size == sizeof(*identity);
+  if (err != ESP_OK) return false;
+  if (size == sizeof(*identity) && productId == kMiHomeBle3Pro) {
+    memcpy(identity, &record, size);
+    return true;
+  }
+  if (size != sizeof(record) || !record.paired || record.product != productId) return false;
+  *identity = record.identity;
+  return true;
 }
 
 void loadCounter() {
@@ -203,7 +229,7 @@ void saveCounter() {
 void buildFrame(uint32_t now) {
   if (!hostReady) return;
   miot_beacon_cfg_t config{};
-  config.pid = kMiHomeBleProductId;
+  config.pid = productId;
   memcpy(config.mac_air, macAir, sizeof(macAir));
 
   if (!miHomeBleBound()) {
@@ -223,15 +249,15 @@ void buildFrame(uint32_t now) {
   // The third broadcast slot alternates between CO₂ and available battery data.
   size_t slot = advSlot;
   miot_spec_value_t value{};
-  if (advSlot == 2 && frameCounter % 2 == 0 && specValue(kBatterySlot, value))
+  if (productId == kMiHomeBle3Pro && advSlot == 2 && frameCounter % 2 == 0 && specValue(kBatterySlot, value))
     slot = kBatterySlot;
-  advSlot = (advSlot + 1) % 3;
-  if (slot != kBatterySlot && !specValue(slot, value)) {
+  advSlot = (advSlot + 1) % (productId == kMiHomeBleShuse ? kPropertyCount : 3);
+  if (!specValue(slot, value)) {
     frameLen = 0;
     return;
   }
   uint8_t objects[7];
-  const uint16_t object = kProperties[slot].object;
+  const uint16_t object = properties()[slot].object;
   size_t used;
   switch (value.type) {
     case MIOT_TYPE_U8: used = miot_beacon_obj_u8(objects, object, value.val.u8); break;
@@ -279,6 +305,43 @@ void specReport() {
 }
 
 }  // namespace
+
+uint16_t miHomeBleProductId() { return productId; }
+
+void miHomeBleLoadProfile(bool existingInstallation) {
+  nvs_handle_t handle;
+  StoredBinding record{};
+  size_t size = sizeof(record);
+  esp_err_t err = nvs_open(kNvsNamespace, NVS_READONLY, &handle);
+  if (err == ESP_OK) {
+    err = nvs_get_blob(handle, kNvsIdentity, &record, &size);
+    nvs_close(handle);
+  }
+  if (err == ESP_OK && size == sizeof(record) &&
+      (record.product == kMiHomeBle3Pro || record.product == kMiHomeBleShuse)) {
+    productId = record.product;
+  } else if (existingInstallation ||
+             (err == ESP_OK && size == sizeof(miot_auth_identity_t))) {
+    productId = kMiHomeBle3Pro;
+  }
+  // Record the first-boot choice before configuration can be saved.
+  if (err == ESP_ERR_NVS_NOT_FOUND) miHomeBleChangeProfile(productId);
+  profileChanging = false;
+}
+
+bool miHomeBleChangeProfile(uint16_t product) {
+  std::lock_guard<std::mutex> lock(authMutex);
+  nvs_handle_t handle;
+  esp_err_t err = nvs_open(kNvsNamespace, NVS_READWRITE, &handle);
+  if (err != ESP_OK) return false;
+  const StoredBinding record{product, false, {}};
+  err = nvs_set_blob(handle, kNvsIdentity, &record, sizeof(record));
+  if (err == ESP_OK) err = nvs_commit(handle);
+  nvs_close(handle);
+  if (err != ESP_OK) return false;
+  profileChanging = true;
+  return true;
+}
 
 static void begin() {
   if (started) return;
@@ -382,19 +445,20 @@ void miHomeBlePoll(uint32_t now) {
   startAdvertising(now);
 }
 
-void miHomeBleUpdate(float temperature, float humidity, float co2, float battery) {
+void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho) {
   // As in the standalone firmware, retain the last valid sensor sample.
   if (temperature >= -40.0f && temperature <= 85.0f)
     sensorValues[0].store(roundf(temperature * 10.0f) / 10.0f, std::memory_order_relaxed);
   if (isfinite(humidity))
-    sensorValues[1].store(roundf(fminf(100.0f, fmaxf(0.0f, humidity))), std::memory_order_relaxed);
+    sensorValues[1].store(productId == kMiHomeBleShuse ? fminf(100.0f, fmaxf(0.0f, humidity)) : roundf(fminf(100.0f, fmaxf(0.0f, humidity))), std::memory_order_relaxed);
   if (co2 >= 0.0f && co2 <= UINT16_MAX)
     sensorValues[2].store(co2, std::memory_order_relaxed);
-  sensorValues[kBatterySlot].store(battery >= 0.0f && battery <= 100.0f ? battery : NAN,
+  sensorValues[kBatterySlot].store(productId == kMiHomeBleShuse ? hcho :
+                                   (battery >= 0.0f && battery <= 100.0f ? battery : NAN),
                                    std::memory_order_relaxed);
 }
 
-bool miHomeBleStarted() { return enabled && started; }
+bool miHomeBleStarted() { return enabled && started && !profileChanging; }
 bool miHomeBlePairingActive() {
   if (!(registrationEvents.load(std::memory_order_acquire) & kNewRegistrationPending))
     return false;
@@ -415,7 +479,12 @@ bool miHomeBleForgetBinding() {
   nvs_handle_t handle;
   esp_err_t err = nvs_open(kNvsNamespace, NVS_READWRITE, &handle);
   if (err == ESP_OK) {
-    err = nvs_erase_all(handle);
+    const StoredBinding record{productId, false, {}};
+    err = nvs_set_blob(handle, kNvsIdentity, &record, sizeof(record));
+    if (err == ESP_OK) {
+      err = nvs_erase_key(handle, kNvsCounter);
+      if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
+    }
     if (err == ESP_OK) err = nvs_commit(handle);
     nvs_close(handle);
   }

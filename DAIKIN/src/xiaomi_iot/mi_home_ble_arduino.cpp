@@ -103,8 +103,8 @@ extern "C" int miBleBackendAdvertise(const uint8_t *frame, size_t length,
   manufacturer[used++] = 0x03;
   manufacturer[used++] = 0x30;
   manufacturer[used++] = bound ? 0x00 : 0x20;
-  manufacturer[used++] = static_cast<uint8_t>(kMiHomeBleProductId & 0xFF);
-  manufacturer[used++] = static_cast<uint8_t>(kMiHomeBleProductId >> 8);
+  manufacturer[used++] = static_cast<uint8_t>(miHomeBleProductId() & 0xFF);
+  manufacturer[used++] = static_cast<uint8_t>(miHomeBleProductId() >> 8);
   manufacturer[used++] = counter;
   for (unsigned i = 0; i < 6; i++) manufacturer[used++] = mac[i];
   manufacturer[used++] = 0x08;

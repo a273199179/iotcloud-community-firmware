@@ -462,6 +462,10 @@ void setup(){
       configRecovery=true;config.clear();config.to<JsonObject>();Serial.println("Configuration recovery required");
     }
   }
+#ifdef PHICOMM_MIOT_BLE
+  miHomeBleLoadProfile(prefs.isKey("ota_signed") || prefs.isKey(authConfigKey) ||
+                       prefs.isKey("config") || prefs.isKey("config_hub"));
+#endif
   config.shrinkToFit();
   loadConnections();updatePassword();initLocalAuth();indicator=config["indicator"]|false;
   customLightSettings=daikin::readLightSettings(config["indicator_rules"],lightSettings);
@@ -691,7 +695,8 @@ void loop(){
 #else
       constexpr float battery = 90.0f;
 #endif
-      miHomeBleUpdate(freshReading(TEMPERATURE), freshReading(HUMIDITY), freshReading(CO2), battery);
+      miHomeBleUpdate(freshReading(TEMPERATURE), freshReading(HUMIDITY), freshReading(CO2),
+                     battery, freshReading(HCHO));
     }
     miHomeBlePoll(now);
   }
