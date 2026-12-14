@@ -94,34 +94,13 @@ constexpr Property kShuseProperties[] = {
     {3, 1008, MIOT_TYPE_FLOAT, 0x4C08},
     {3, 1029, MIOT_TYPE_U16, 0x4C1D},
     {3, 1030, MIOT_TYPE_FLOAT, 0x4C1E},
-    {3, 1028, MIOT_TYPE_U16, 0x4C1C},
 };
 const Property *properties() {
   return productId == kMiHomeBleShuse ? kShuseProperties : kProperties;
 }
 constexpr size_t kPropertyCount = sizeof(kProperties) / sizeof(kProperties[0]);
-constexpr size_t kShusePropertyCount = sizeof(kShuseProperties) / sizeof(kShuseProperties[0]);
-constexpr size_t kBatterySlot = 3;
-constexpr size_t kAqiSlot = 4;
-std::atomic<float> sensorValues[kShusePropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}, {NAN}};
-
-size_t propertyCount() {
-  return productId == kMiHomeBleShuse ? kShusePropertyCount : kPropertyCount;
-}
-
-// Apply HJ 633–2026 Table 3 to the current PM2.5 sample as an estimate.
-float estimateAqi(float pm25) {
-  if (!isfinite(pm25) || pm25 < 0) return NAN;
-  constexpr unsigned concentration[] = {0, 35, 60, 115, 150, 250, 350, 500};
-  constexpr unsigned index[] = {0, 50, 100, 150, 200, 300, 400, 500};
-  for (size_t i = 1; i < sizeof(concentration) / sizeof(concentration[0]); ++i) {
-    if (pm25 <= concentration[i]) {
-      const float offset = (pm25 - concentration[i - 1]) * (index[i] - index[i - 1]);
-      return index[i - 1] + ceilf(offset / (concentration[i] - concentration[i - 1]));
-    }
-  }
-  return 500;
-}
+constexpr size_t kBatterySlot = kPropertyCount - 1;
+std::atomic<float> sensorValues[kPropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}};
 
 bool specValue(size_t slot, miot_spec_value_t &out) {
   const float value = sensorValues[slot].load(std::memory_order_relaxed);
@@ -139,7 +118,7 @@ bool specValue(size_t slot, miot_spec_value_t &out) {
 }
 
 bool readSpecProperty(void *, uint8_t siid, uint16_t piid, miot_spec_value_t *out) {
-  for (size_t i = 0; i < propertyCount(); ++i) {
+  for (size_t i = 0; i < kPropertyCount; ++i) {
     if (properties()[i].service == siid && properties()[i].id == piid)
       return specValue(i, *out);
   }
@@ -272,7 +251,7 @@ void buildFrame(uint32_t now) {
   miot_spec_value_t value{};
   if (productId == kMiHomeBle3Pro && advSlot == 2 && frameCounter % 2 == 0 && specValue(kBatterySlot, value))
     slot = kBatterySlot;
-  advSlot = (advSlot + 1) % (productId == kMiHomeBleShuse ? kShusePropertyCount : 3);
+  advSlot = (advSlot + 1) % (productId == kMiHomeBleShuse ? kPropertyCount : 3);
   if (!specValue(slot, value)) {
     frameLen = 0;
     return;
@@ -317,9 +296,9 @@ bool authCommand(const uint8_t *data, size_t len) {
 }
 
 void specReport() {
-  miot_spec_value_t values[kShusePropertyCount]{};
+  miot_spec_value_t values[kPropertyCount]{};
   size_t count = 0;
-  for (size_t i = 0; i < propertyCount(); ++i) {
+  for (size_t i = 0; i < kPropertyCount; ++i) {
     if (specValue(i, values[count])) ++count;
   }
   if (count) miot_device_send_props_changed(&dev, values, count);
@@ -466,7 +445,7 @@ void miHomeBlePoll(uint32_t now) {
   startAdvertising(now);
 }
 
-void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho, float pm25) {
+void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho) {
   // As in the standalone firmware, retain the last valid sensor sample.
   if (temperature >= -40.0f && temperature <= 85.0f)
     sensorValues[0].store(roundf(temperature * 10.0f) / 10.0f, std::memory_order_relaxed);
@@ -477,8 +456,6 @@ void miHomeBleUpdate(float temperature, float humidity, float co2, float battery
   sensorValues[kBatterySlot].store(productId == kMiHomeBleShuse ? hcho :
                                    (battery >= 0.0f && battery <= 100.0f ? battery : NAN),
                                    std::memory_order_relaxed);
-  if (productId == kMiHomeBleShuse)
-    sensorValues[kAqiSlot].store(estimateAqi(pm25), std::memory_order_relaxed);
 }
 
 bool miHomeBleStarted() { return enabled && started && !profileChanging; }

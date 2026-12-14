@@ -13,7 +13,7 @@ extern "C" {
 bool miHomeBleSetEnabled(bool enabled);
 void miHomeBlePoll(uint32_t now);
 // Use NAN for unavailable readings. Temperature is in °C and CO₂ is in ppm.
-void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho, float pm25);
+void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho);
 
 bool miHomeBleStarted(void);
 bool miHomeBleBound(void);
