@@ -2,6 +2,11 @@
 
 各版本的功能、修复与升级要求。
 
+## v1.1.1-beta.5
+
+- **修复树色档案的 TVOC 上报 / Fix TVOC reporting for the Shuse profile**。大金 G2、G3 米家版选择树色 SS006 后，会上报有效的 TVOC 浓度。
+  Daikin G2 and G3 Mi Home builds report valid TVOC concentrations when set to the Shuse SS006 profile.
+
 ## v1.1.1-beta.4
 
 - **大金米家版支持树色空气检测仪（BLE） / Shuse Air Quality Monitor (BLE) support**。G1、G2、G3 米家版在「设置 → 连接服务」开启米家蓝牙后，可选择米家智能温湿度计 3 Pro 或树色 SS006，并查看各型号支持的读数。OTA 升级保留现有型号和配对，首次安装默认使用树色。

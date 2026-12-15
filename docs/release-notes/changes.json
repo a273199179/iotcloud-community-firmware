@@ -17515,6 +17515,63 @@
         "reviewed_utc": "2026-12-14",
         "reviewed_content_sha256": "dd535262dddaa48a8a8f19efea305bedff219e244365ef1da3ac123f49b0669e"
       }
+    },
+    {
+      "change_id": "daikin-mi-home-shuse-tvoc",
+      "version": "1.1.1-beta.5",
+      "type": "bugfix",
+      "component": "firmware",
+      "scope": {
+        "models": [
+          "daikin",
+          "bry88bba15g"
+        ],
+        "variants": [
+          "mi-home"
+        ],
+        "hardware": [
+          "*"
+        ],
+        "branches": [
+          "main"
+        ],
+        "channels": [
+          "candidate"
+        ]
+      },
+      "review_status": "approved",
+      "lifecycle": {
+        "state": "active"
+      },
+      "title": {
+        "zh-CN": "修复树色档案的 TVOC 上报",
+        "en": "Fix TVOC reporting for the Shuse profile"
+      },
+      "description": {
+        "zh-CN": "大金 G2、G3 米家版选择树色 SS006 后，会上报有效的 TVOC 浓度。",
+        "en": "Daikin G2 and G3 Mi Home builds report valid TVOC concentrations when set to the Shuse SS006 profile."
+      },
+      "ota_summary": {
+        "zh-CN": "大金 G2、G3 米家版选择树色 SS006 后，会上报有效的 TVOC 浓度。",
+        "en": "Daikin G2 and G3 Mi Home builds report valid TVOC concentrations when set to the Shuse SS006 profile."
+      },
+      "summary_complete": true,
+      "critical": false,
+      "source_refs": [
+        "v1.1.1-beta.5:b001"
+      ],
+      "evidence": {
+        "commit_refs": [
+          "d3b731b9fc30a5c582dedd1d3dcf7e0c2931349c"
+        ]
+      },
+      "translation_review": {
+        "status": "approved",
+        "reviewer": "author",
+        "reason": "Reviewed both languages against the linked firmware changes.",
+        "reviewed_utc": "2026-12-15",
+        "reviewed_content_sha256": "e46b1bbdbe42d775a929d88c0de7bbd0dfcef7bb8bda9c8af55a0669cd7263c1"
+      }
     }
   ],
   "merges": []
