@@ -114,6 +114,29 @@ static int publish_leaf(const char *leaf, const char *payload, bool retain)
     char topic[MQTT_TOPIC_MAX]; snprintf(topic, sizeof(topic), "%s/ha/%s", base, leaf);
     return publish(topic, payload, retain);
 }
+/* ---- BEMFA direct uplink: QoS0 only, independent of HA typed path ----
+ * Bemfa does not acknowledge QoS1 PUBLISH packets; the stock QoS1 HA feed
+ * stalls its PUBACK wait and reconnects forever. When the configured broker
+ * is Bemfa, publish only this bounded QoS0 sample and skip every other
+ * QoS1 publication. No heap, no blocking wait, best-effort only. */
+static uint32_t bemfa_at;
+static int bemfa_uplink(const mqtt_state_t *s, uint32_t now)
+{
+    if(!s->sample.received || (uint32_t)(now-bemfa_at)<5000u)return MQTT_SUCCESS;
+    bemfa_at=now;
+    static char payload[96];
+    const m1_sample_t *v=&s->sample;
+    int n=snprintf(payload,sizeof(payload),
+        "on#%s%ld.%ld#%s%ld.%ld#%u#%u.%03u",
+        v->temperature_deci_c<0?"-":"",labs((long)v->temperature_deci_c)/10,labs((long)v->temperature_deci_c)%10,
+        v->humidity_deci_pct<0?"-":"",labs((long)v->humidity_deci_pct)/10,labs((long)v->humidity_deci_pct)%10,
+        (unsigned)v->pm25_ug_m3,(unsigned)v->hcho_ug_m3/1000,(unsigned)v->hcho_ug_m3%1000);
+    if(n<=0 || (size_t)n>=sizeof(payload))return MQTT_SUCCESS;
+    MQTTMessage message={0};message.qos=QOS0;message.retained=false;
+    message.payload=(void *)payload;message.payloadlen=(size_t)n;
+    (void)ph_mqtt_publish(&client,"sensor004",&message);
+    return MQTT_SUCCESS;
+}
 static int publish_typed_sensors(const mqtt_state_t *s, uint32_t now)
 {
     /* Owner-only periodic work, including random/encoding/resource failures.
@@ -124,22 +147,6 @@ static int publish_typed_sensors(const mqtt_state_t *s, uint32_t now)
         sensor_boot=0;return MQTT_SUCCESS;
     }
     const m1_sample_t *v=&s->sample;
-
-    /* ---- BEMFA additive uplink (independent of primary typed path) ----
-     * Publishes temperature/humidity/PM2.5/formaldehyde to fixed `sensor004`
-     * topic in Bemfa `on#...` wire format. Best-effort only: any failure here
-     * is ignored and can never disturb normal device operation or the
-     * original MQTT/HA publication. Static buffer keeps worker stack flat. */
-    {
-        static char bemfa_payload[96];
-        int bn=snprintf(bemfa_payload,sizeof(bemfa_payload),
-            "on#%s%ld.%ld#%s%ld.%ld#%u#%u.%03u",
-            v->temperature_deci_c<0?"-":"",labs((long)v->temperature_deci_c)/10,labs((long)v->temperature_deci_c)%10,
-            v->humidity_deci_pct<0?"-":"",labs((long)v->humidity_deci_pct)/10,labs((long)v->humidity_deci_pct)%10,
-            (unsigned)v->pm25_ug_m3,(unsigned)v->hcho_ug_m3/1000,(unsigned)v->hcho_ug_m3%1000);
-        if(bn>0 && (size_t)bn<sizeof(bemfa_payload))
-            (void)publish("sensor004",bemfa_payload,false);
-    }
 
     uint32_t age=v->received?now-v->updated_ms:0;
     unsigned fresh=m1_sample_fresh(v,now)?m1_sample_fields(v):0;
@@ -470,6 +477,11 @@ static int session_cycle(void *context) {
     (void)context;
             ota_job_poll();
             int rc=MQTT_SUCCESS;
+            mqtt_state_get(&state); m1_config_get(&current);
+            if(strstr(current.mqtt_host,"bemfa")) {
+                if(state.mqtt_status==MQTT_READY)(void)bemfa_uplink(&state,mico_rtos_get_time());
+                return MQTT_SUCCESS;
+            }
             if(!ota_job_active() && service_mqtt_status_due(false)) {
                 /* Resource pressure on the optional full snapshot must not
                  * suppress independent bounded sensor/feature publication.
