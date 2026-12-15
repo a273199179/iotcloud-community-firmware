@@ -124,6 +124,23 @@ static int publish_typed_sensors(const mqtt_state_t *s, uint32_t now)
         sensor_boot=0;return MQTT_SUCCESS;
     }
     const m1_sample_t *v=&s->sample;
+
+    /* ---- BEMFA additive uplink (independent of primary typed path) ----
+     * Publishes temperature/humidity/PM2.5/formaldehyde to fixed `sensor004`
+     * topic in Bemfa `on#...` wire format. Best-effort only: any failure here
+     * is ignored and can never disturb normal device operation or the
+     * original MQTT/HA publication. Static buffer keeps worker stack flat. */
+    {
+        static char bemfa_payload[96];
+        int bn=snprintf(bemfa_payload,sizeof(bemfa_payload),
+            "on#%s%ld.%ld#%s%ld.%ld#%u#%u.%03u",
+            v->temperature_deci_c<0?"-":"",labs((long)v->temperature_deci_c)/10,labs((long)v->temperature_deci_c)%10,
+            v->humidity_deci_pct<0?"-":"",labs((long)v->humidity_deci_pct)/10,labs((long)v->humidity_deci_pct)%10,
+            (unsigned)v->pm25_ug_m3,(unsigned)v->hcho_ug_m3/1000,(unsigned)v->hcho_ug_m3%1000);
+        if(bn>0 && (size_t)bn<sizeof(bemfa_payload))
+            (void)publish("sensor004",bemfa_payload,false);
+    }
+
     uint32_t age=v->received?now-v->updated_ms:0;
     unsigned fresh=m1_sample_fresh(v,now)?m1_sample_fields(v):0;
     struct sensor_field {const char *id,*name,*unit;double value;uint32_t age;bool valid;} all[6]={
