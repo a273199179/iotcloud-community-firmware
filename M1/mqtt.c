@@ -458,6 +458,9 @@ static int session_initial(void *context) {
      * Never admit a generic measurement from a partial/failed subscription. */
     session_subscribed=true;
     (void)context;
+    /* Bemfa rejects QoS1 PUBLISH (no PUBACK). Skip all optional capability
+     * and metadata traffic; the QoS0 sensor lane runs in session_cycle. */
+    if(strstr(current.mqtt_host,"bemfa"))return MQTT_SUCCESS;
     int rc=subscribe_metadata();
     if(rc!=MQTT_SUCCESS)return rc;
     rc=service_mqtt_capabilities(publish_bytes,&account);
