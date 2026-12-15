@@ -9,8 +9,8 @@
     let current;
     const readings = {
       '3pro': text('支持温度、湿度、CO₂、电量。', 'Reports temperature, humidity, CO₂ and battery level.'),
-      shuse: text('支持温度、湿度、CO₂、甲醛（有对应传感器时）。',
-        'Reports temperature, humidity, CO₂ and formaldehyde (with sensor).')
+      shuse: text('支持温度、湿度、CO₂、TVOC、甲醛（有对应传感器时）。',
+        'Reports temperature, humidity, CO₂, TVOC and formaldehyde (with sensor).')
     };
     const description = h('p', {'aria-live': 'polite'});
     profile.onchange = () => {

@@ -695,8 +695,13 @@ void loop(){
 #else
       constexpr float battery = 90.0f;
 #endif
+#ifdef IOTCLOUD_DAIKIN_G1
+      constexpr float tvocPpb = NAN;  // G1 exposes a VOC level, without concentration.
+#else
+      const float tvocPpb = freshReading(TVOC);
+#endif
       miHomeBleUpdate(freshReading(TEMPERATURE), freshReading(HUMIDITY), freshReading(CO2),
-                     battery, freshReading(HCHO));
+                     battery, freshReading(HCHO), tvocPpb);
     }
     miHomeBlePoll(now);
   }

@@ -94,13 +94,18 @@ constexpr Property kShuseProperties[] = {
     {3, 1008, MIOT_TYPE_FLOAT, 0x4C08},
     {3, 1029, MIOT_TYPE_U16, 0x4C1D},
     {3, 1030, MIOT_TYPE_FLOAT, 0x4C1E},
+    {3, 1031, MIOT_TYPE_FLOAT, 0x4C1F},
 };
 const Property *properties() {
   return productId == kMiHomeBleShuse ? kShuseProperties : kProperties;
 }
-constexpr size_t kPropertyCount = sizeof(kProperties) / sizeof(kProperties[0]);
-constexpr size_t kBatterySlot = kPropertyCount - 1;
-std::atomic<float> sensorValues[kPropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}};
+constexpr size_t kPropertyCount = sizeof(kShuseProperties) / sizeof(kShuseProperties[0]);
+constexpr size_t kBatterySlot = 3;
+constexpr size_t kTvocSlot = 4;
+size_t propertyCount() {
+  return productId == kMiHomeBleShuse ? kPropertyCount : sizeof(kProperties) / sizeof(kProperties[0]);
+}
+std::atomic<float> sensorValues[kPropertyCount]{{NAN}, {NAN}, {NAN}, {NAN}, {NAN}};
 
 bool specValue(size_t slot, miot_spec_value_t &out) {
   const float value = sensorValues[slot].load(std::memory_order_relaxed);
@@ -118,7 +123,7 @@ bool specValue(size_t slot, miot_spec_value_t &out) {
 }
 
 bool readSpecProperty(void *, uint8_t siid, uint16_t piid, miot_spec_value_t *out) {
-  for (size_t i = 0; i < kPropertyCount; ++i) {
+  for (size_t i = 0; i < propertyCount(); ++i) {
     if (properties()[i].service == siid && properties()[i].id == piid)
       return specValue(i, *out);
   }
@@ -298,7 +303,7 @@ bool authCommand(const uint8_t *data, size_t len) {
 void specReport() {
   miot_spec_value_t values[kPropertyCount]{};
   size_t count = 0;
-  for (size_t i = 0; i < kPropertyCount; ++i) {
+  for (size_t i = 0; i < propertyCount(); ++i) {
     if (specValue(i, values[count])) ++count;
   }
   if (count) miot_device_send_props_changed(&dev, values, count);
@@ -445,7 +450,7 @@ void miHomeBlePoll(uint32_t now) {
   startAdvertising(now);
 }
 
-void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho) {
+void miHomeBleUpdate(float temperature, float humidity, float co2, float battery, float hcho, float tvocPpb) {
   // As in the standalone firmware, retain the last valid sensor sample.
   if (temperature >= -40.0f && temperature <= 85.0f)
     sensorValues[0].store(roundf(temperature * 10.0f) / 10.0f, std::memory_order_relaxed);
@@ -453,6 +458,11 @@ void miHomeBleUpdate(float temperature, float humidity, float co2, float battery
     sensorValues[1].store(productId == kMiHomeBleShuse ? fminf(100.0f, fmaxf(0.0f, humidity)) : roundf(fminf(100.0f, fmaxf(0.0f, humidity))), std::memory_order_relaxed);
   if (co2 >= 0.0f && co2 <= UINT16_MAX)
     sensorValues[2].store(co2, std::memory_order_relaxed);
+  if (productId == kMiHomeBleShuse && tvocPpb >= 0.0f) {
+    // Match the SS006 reference firmware's SGP30 conversion and 0.01 mg/m³ steps.
+    const float mg = fminf(2.0f, tvocPpb * 0.003f);
+    sensorValues[kTvocSlot].store(roundf(mg * 100.0f) / 100.0f, std::memory_order_relaxed);
+  }
   sensorValues[kBatterySlot].store(productId == kMiHomeBleShuse ? hcho :
                                    (battery >= 0.0f && battery <= 100.0f ? battery : NAN),
                                    std::memory_order_relaxed);
