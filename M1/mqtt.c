@@ -421,6 +421,9 @@ static int session_prepare(void *context,ph_mqtt_connection *spec) {
 }
 static bool session_subscription(void *context,unsigned index,ph_mqtt_subscription *out) {
     (void)context;
+    /* Bemfa denies the stock Phicomm wildcard/ACL filters. We only publish,
+     * so no subscription is needed on this broker. */
+    if(strstr(current.mqtt_host,"bemfa"))return false;
     if(index==0)*out=(ph_mqtt_subscription){wildcard,QOS1,native_command};
     else if(index==1)*out=(ph_mqtt_subscription){"homeassistant/status",QOS0,ha_birth};
     else if(index==2)*out=(ph_mqtt_subscription){sensor_filter,QOS1,native_command};
