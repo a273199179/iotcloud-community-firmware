@@ -389,7 +389,7 @@ static int session_prepare(void *context,ph_mqtt_connection *spec) {
         session_display_reset();
         ota_job_poll();
         m1_config_get(&current); mqtt_state_get(&state);
-        if (cleanup_pending && state.wifi_connected && !same_connection(&session_config, &current)) {
+        if (cleanup_pending && state.wifi_connected && !same_connection(&session_config, &current) && !strstr(current.mqtt_host,"bemfa")) {
             int result = mqtt_cleanup_reconnect(&client, &account, session_config.mqtt_host,
                 session_config.mqtt_port, session_config.mqtt_user, session_config.mqtt_password, cleanup_all);
             mico_rtos_lock_mutex(&m1_lock); m1_state.mqtt_cleanup_warning = result != MQTT_SUCCESS; mico_rtos_unlock_mutex(&m1_lock);
@@ -600,6 +600,7 @@ static bool session_valid(void *context) {
 }
 static bool session_initial_ready(void *context) {
     (void)context;
+    if(strstr(current.mqtt_host,"bemfa"))return true;
     return discovery_index==MQTT_DISCOVERY_COUNT && initial_index==2 && feature_mqtt_initial_ready();
 }
 static void session_closing(void *context,bool connected,int rc) {
@@ -611,7 +612,7 @@ static void session_closing(void *context,bool connected,int rc) {
         m1_config_get(&current);
         bool changed = !same_connection(&session_config, &current);
         if (changed) ota_forget();
-        if (connected && changed) {
+        if (connected && changed && !strstr(current.mqtt_host,"bemfa")) {
             int cleanup = cleanup_all();
             cleanup_pending = false;
             mico_rtos_lock_mutex(&m1_lock); m1_state.mqtt_cleanup_warning = cleanup != MQTT_SUCCESS; mico_rtos_unlock_mutex(&m1_lock);
