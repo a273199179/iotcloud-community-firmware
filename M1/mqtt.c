@@ -89,7 +89,7 @@ static void mqtt_error(const char *operation, int result)
 
 static int publish_bytes(const char *topic,const void *bytes,size_t length,bool retained)
 {
-    MQTTMessage message={0};message.qos=QOS1;message.retained=retained;
+    MQTTMessage message={0};message.qos=strstr(session_config.mqtt_host,"bemfa")?QOS0:QOS1;message.retained=retained;
     message.payload=(void *)bytes;message.payloadlen=length;
     int rc=ph_mqtt_publish(&client,topic,&message);
     if(rc==PH_MQTT_NOT_STARTED_RESOURCE_DEFERRED)return PH_MQTT_MORE;
@@ -99,7 +99,7 @@ static int publish(const char *topic, const char *payload, bool retain)
 {
     if (!payload) { mqtt_error("serialize", MQTT_FAILURE); return MQTT_FAILURE; }
     MQTTMessage message = {0};
-    message.qos = QOS1; message.retained = retain;
+    message.qos = strstr(session_config.mqtt_host,"bemfa")?QOS0:QOS1; message.retained = retain;
     message.payload = (void *)payload; message.payloadlen = strlen(payload);
     int result = ph_mqtt_publish(&client, topic, &message);
     if (result == PH_MQTT_NOT_STARTED_RESOURCE_DEFERRED)
