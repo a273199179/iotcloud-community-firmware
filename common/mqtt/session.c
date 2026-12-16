@@ -64,10 +64,10 @@ static void close_session(Client *client, Network *network) {
 /* Bootstrap text has stable borrowed bytes. Keep it pending across preflight
  * refusal and service bounded protocol slices; never announce READY early. */
 static __attribute__((noinline)) int publish_wait(Client *client, const char *topic, const void *bytes, size_t length,
-                        const ph_mqtt_session_hooks *h) {
+                        const ph_mqtt_session_hooks *h, const char *host) {
     for (;;) {
         if (!session_valid(h)) return PH_MQTT_RECONFIGURE;
-        MQTTMessage message={0};message.qos=QOS1;message.retained=1;
+        MQTTMessage message={0};message.qos=(host&&strstr(host,"bemfa"))?QOS0:QOS1;message.retained=1;
         message.payload=(void*)bytes;message.payloadlen=length;
         int rc = ph_mqtt_publish(client,topic,&message);
         if (rc != PH_MQTT_NOT_STARTED_RESOURCE_DEFERRED) return rc;
@@ -85,8 +85,8 @@ static int announce(Client *client, const ph_mqtt_connection *spec, const ph_mqt
     size_t n=ph_mqtt_discovery_mp(account,spec->firmware_version,spec->variant,bytes,sizeof(bytes));
     if(!n)return MQTT_FAILURE;
     /* Fixed buffer lives across deferred retries; no unowned transient writer. */
-    if(h)return publish_wait(client,topic,bytes,n,h);
-    MQTTMessage message={0};message.qos=QOS1;message.retained=1;
+    if(h)return publish_wait(client,topic,bytes,n,h,spec->host);
+    MQTTMessage message={0};message.qos=(spec->host&&strstr(spec->host,"bemfa"))?QOS0:QOS1;message.retained=1;
     message.payload=bytes;message.payloadlen=n;return ph_mqtt_publish(client,topic,&message);
 }
 
