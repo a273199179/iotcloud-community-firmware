@@ -3,6 +3,7 @@
 #include "session.h"
 #include "discovery_mp.h"
 #include <string.h>
+static bool bemfa_broker;
 static void event(const ph_mqtt_session_hooks *h, unsigned state, int rc) {
     if (h->event)
         h->event(h->context, state, rc);
@@ -14,7 +15,7 @@ static bool session_valid(const ph_mqtt_session_hooks *h) {
 
 static int publish_text(Client *client, const char *topic, const char *text) {
     MQTTMessage message = {0};
-    message.qos = QOS1;
+    message.qos = bemfa_broker ? QOS0 : QOS1;
     message.retained = 1;
     message.payload = (void *) text;
     message.payloadlen = strlen(text);
@@ -22,6 +23,7 @@ static int publish_text(Client *client, const char *topic, const char *text) {
 }
 
 static int open_session(Client *client, Network *network, const ph_mqtt_connection *s) {
+    bemfa_broker = s->host && strstr(s->host,"bemfa") != NULL;
     ph_mqtt_session_begin();
     memset(network, 0, sizeof(*network));
     network->my_socket = -1;
@@ -245,6 +247,7 @@ void ph_mqtt_session_run(Client *client, const ph_mqtt_session_hooks *h) {
 }
 
 int ph_mqtt_cleanup(Client *client, const mqtt_account_t *account, const char *host, unsigned port, const char *user, const char *password, int(*cleanup)(void)) {
+    bemfa_broker = host && strstr(host,"bemfa") != NULL;
     if (!ph_mqtt_owner())
         return MQTT_FAILURE;
     char id[192], topic[MQTT_TOPIC_MAX];
